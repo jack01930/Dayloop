@@ -1,0 +1,12 @@
+<resources>
+    <string name="add_goal">＋ New goal</string>
+    <string name="attach_media">Add photos or videos</string>
+    <string name="importing">Saving media…</string>
+    <string name="video">Play video</string>
+    <string name="photo">Photo</string>
+    <string name="detach">Remove</string>
+    <string name="confirm_detach">Remove this copy? The original stays in your gallery.</string>
+    <string name="cancel_media">Cancel</string>
+    <string name="close_media">Close</string>
+    <string name="media_error">Could not process this file. Check its format and available space.</string>
+</resources>

@@ -1,0 +1,94 @@
+package io.github.jack01930.dayloop
+
+import android.app.Activity
+import android.app.Instrumentation
+import android.os.Bundle
+import androidx.room.Room
+import java.time.LocalDate
+
+class PlanChecks : Instrumentation() {
+    override fun onCreate(arguments:Bundle?) { super.onCreate(arguments); start() }
+    override fun onStart() {
+        val output=Bundle()
+        try {
+            val db=Room.inMemoryDatabaseBuilder(targetContext,PlanDb::class.java).build()
+            try { verify(db) } finally { db.close() }
+            output.putString("stream","PASS Dayloop Room and calendar checks")
+            finish(Activity.RESULT_OK,output)
+        } catch(e:Throwable) {
+            output.putString("stream",e.stackTraceToString())
+            finish(Activity.RESULT_CANCELED,output)
+        }
+    }
+    private fun verify(db:PlanDb) {
+        val start=LocalDate.of(2028,2,28).toEpochDay()
+        var now=start
+        val repo=PlanRepository(db,targetContext::getString) {now}
+        val page=repo.read()
+        val goals=page.tasks.filterNot { it.daily }
+        goals.forEach { repo.archive(it.id,true) }
+        check(repo.read().entries.none { !it.daily })
+        repo.save(Task(title="Goal",detail="",category=page.groups.first().id,icon=0,daily=false))
+        val newGoal=repo.read().entries.single { !it.daily }
+        check(!newGoal.done)
+        repo.mark(newGoal,false)
+        check(repo.read().entries.single { !it.daily }.done)
+        repo.archive(newGoal.task,true)
+        goals.forEach { repo.archive(it.id,false) }
+        check(page.entries.size==15 && page.groups.size==4 && page.entries.count {it.daily}==9)
+        val a=page.entries.first {it.daily}
+        val b=page.entries.first {!it.daily}
+        val longNote="长备注开头\n"+"今天的读书笔记。📝\n".repeat(8000)+"最后一行"
+        repo.note(a,longNote)
+        check(repo.read().entries.first { it.task==a.task }.note==longNote)
+        repo.mark(a,false)
+        repo.mark(b,false)
+        repo.note(b,"记录🗓️\n第二行")
+        now++
+        check(repo.read(start).entries.first { it.task==a.task }.note==longNote)
+        repo.note(a,"昨晚")
+        check(repo.read().entries.none {it.note.isNotEmpty()})
+        check(repo.read().entries.filter {it.done}.single().task==b.task)
+        check(repo.read(start).entries.first {it.task==a.task}.note=="昨晚")
+        check(runCatching {repo.mark(a,false)}.isFailure)
+        repo.mark(repo.read(start).entries.first {it.task==b.task},true)
+        check(repo.read(start).entries.first {it.task==b.task}.let {!it.done && it.note=="记录🗓️\n第二行"})
+        now+=4
+        check(repo.read().entries.first {it.task==b.task}.done)
+        check(repo.read(start+3).entries.first {it.task==b.task}.done)
+        repo.save(page.tasks.first {it.id==b.task}.copy(title="新标题",daily=true))
+        check(repo.read().entries.first {it.task==b.task}.done)
+        check(repo.read(start).entries.first {it.task==b.task}.title==b.title)
+        repo.note(repo.read().entries.first {it.task==a.task},"保留")
+        repo.archive(a.task,true)
+        check(repo.read().entries.size==14)
+        repo.archive(a.task,false)
+        check(repo.read().entries.first {it.task==a.task}.note=="保留")
+        repo.archive(a.task,true)
+        now++
+        check(repo.read().entries.none {it.done})
+        repo.archive(a.task,false)
+        check(repo.read().entries.first {it.task==a.task}.note.isEmpty())
+        val c=page.groups.first()
+        repo.save(c.copy(name="健康",color=4))
+        check(repo.read(start).entries.first().category==c.name)
+        repo.save(Category(name="生活",color=0,icon=1))
+        val group=repo.read().groups.last()
+        repo.save(Task(title="样例",detail="测试",category=group.id,icon=1,daily=true))
+        val task=repo.read().tasks.last()
+        repo.mark(repo.read().entries.last(),false)
+        repo.save(task.copy(daily=false))
+        val order=repo.read().tasks.map {it.id}.reversed()
+        repo.order(order)
+        now++
+        check(repo.read().entries.first().let {it.task==task.id && it.done})
+        repo.mark(repo.read().entries.first(),false)
+        now++
+        check(!repo.read().entries.first().done)
+        order.forEach {repo.archive(it,true)}
+        now++
+        check(repo.read().entries.isEmpty() && repo.read().tasks.size==17)
+        now--
+        check(repo.read().locked && runCatching {repo.archive(a.task,false)}.isFailure)
+    }
+}
