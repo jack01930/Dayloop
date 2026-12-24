@@ -31,7 +31,9 @@ Dayloop uses local time and fills in missed dates when you return. Checking off 
 
 Start with 15 editable examples. Drag a handle to reorder tasks, archive old ones and restore them later. These emulator screenshots use sample check-ins. Open any image for a closer look.
 
-The interface follows your system language in English or Simplified Chinese. Android 13+ also supports per-app language settings. Samples use the language on first launch. Changing languages leaves saved content intact.
+Dayloop follows your system language. Chinese displays in Simplified Chinese, with English as the fallback. On Android 13+, choose **System default** in the app language settings to follow the phone, or select a specific language. Built-in labels and unedited examples switch with the interface. Your custom titles, notes, check-ins and attachments stay intact.
+
+Find the installed version at the bottom of **Manage**.
 
 ## Your data
 

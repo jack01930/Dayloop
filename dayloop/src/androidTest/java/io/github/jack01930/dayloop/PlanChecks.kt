@@ -21,10 +21,30 @@ class PlanChecks : Instrumentation() {
         }
     }
     private fun verify(db:PlanDb) {
+        check(phoneOrientation(0)==android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
+        check(phoneOrientation(90)==android.content.pm.ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE)
+        check(phoneOrientation(270)==android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)
+        check((135..225).all { phoneOrientation(it)==null })
+        check(phoneOrientation(-1)==null)
         val start=LocalDate.of(2028,2,28).toEpochDay()
         var now=start
         val repo=PlanRepository(db,targetContext::getString) {now}
         val page=repo.read()
+        val chinese=targetContext.inLanguage(java.util.Locale.SIMPLIFIED_CHINESE)
+        val english=targetContext.inLanguage(java.util.Locale.US)
+        check(languageFor(java.util.Locale.TAIWAN)==java.util.Locale.SIMPLIFIED_CHINESE)
+        check(languageFor(java.util.Locale.FRANCE)==java.util.Locale.ENGLISH)
+        for (context in listOf(chinese,english,chinese)) {
+            val labels=StarterLabels(context)
+            val shown=labels.display(page)
+            check(shown.tasks.first().title==context.getString(R.string.task_0))
+            check(shown.entries.first().detail==context.getString(R.string.detail_0))
+            check(shown.groups.first().name==context.getString(R.string.group_0))
+            val custom=page.entries.first().copy(title="My 清单",note="原文 123",detail="custom")
+            check(labels.display(page.copy(entries=listOf(custom))).entries.single()==custom.copy(category=shown.groups.first().name))
+            check(context.getString(R.string.version_label,BuildConfig.VERSION_NAME).contains(BuildConfig.VERSION_NAME))
+        }
+        check(repo.read()==page)
         val goals=page.tasks.filterNot { it.daily }
         goals.forEach { repo.archive(it.id,true) }
         check(repo.read().entries.none { !it.daily })

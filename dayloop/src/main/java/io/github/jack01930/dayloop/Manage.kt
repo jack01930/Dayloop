@@ -55,6 +55,9 @@ import kotlinx.coroutines.delay
         }
     }
     CategoryList(p,go)
+    Box(Modifier.fillMaxWidth().padding(vertical=12.dp),contentAlignment=Alignment.Center) {
+        Text(tr(R.string.version_label,BuildConfig.VERSION_NAME),color=Muted,fontSize=13.sp)
+    }
 }
 @Composable fun CategoryList(p:Page,go:(String,Long)->Unit) {
     CardBox {
@@ -147,8 +150,10 @@ import kotlinx.coroutines.delay
 }
 @Composable fun TaskForm(p:Page,id:Long,vm:PlanModel,defaultDaily:Boolean,back:()->Unit,archive:(Task)->Unit) {
     val original=p.tasks.find { it.id==id } ?: Task(title="",detail="",category=p.groups.first().id,icon=0,daily=defaultDaily)
-    var title by rememberSaveable { mutableStateOf(original.title) }
-    var detail by rememberSaveable { mutableStateOf(original.detail) }
+    var editedTitle by rememberSaveable { mutableStateOf<String?>(null) }
+    var editedDetail by rememberSaveable { mutableStateOf<String?>(null) }
+    val title=editedTitle ?: original.title
+    val detail=editedDetail ?: original.detail
     var group by rememberSaveable { mutableLongStateOf(original.category) }
     var icon by rememberSaveable { mutableIntStateOf(original.icon) }
     var daily by rememberSaveable { mutableStateOf(original.daily) }
@@ -158,7 +163,8 @@ import kotlinx.coroutines.delay
     Heading(if(id==0L) tr(R.string.new_task) else tr(R.string.edit_task),back) {
         Spacer(Modifier.weight(1f))
         TextButton({
-            val updated=original.copy(title=title,detail=detail,category=group,icon=icon,daily=daily)
+            val stored=vm.page.value?.tasks?.find { it.id==id } ?: original
+            val updated=stored.copy(title=editedTitle ?: stored.title,detail=editedDetail ?: stored.detail,category=group,icon=icon,daily=daily)
             vm.run(back) { save(updated) }
         },enabled=title.isNotBlank()) { Text(tr(R.string.save),fontSize=17.sp) }
     }
@@ -166,9 +172,9 @@ import kotlinx.coroutines.delay
         Row(verticalAlignment=Alignment.CenterVertically) {
             Badge(c.color,icon)
             Spacer(Modifier.width(10.dp))
-            OutlinedTextField(title,{title=it},label={Text(tr(R.string.title))},singleLine=true,modifier=Modifier.weight(1f))
+            OutlinedTextField(title,{editedTitle=it},label={Text(tr(R.string.title))},singleLine=true,modifier=Modifier.weight(1f))
         }
-        OutlinedTextField(detail,{detail=it},Modifier.fillMaxWidth(),label={Text(tr(R.string.details))},minLines=3)
+        OutlinedTextField(detail,{editedDetail=it},Modifier.fillMaxWidth(),label={Text(tr(R.string.details))},minLines=3)
     }
     CardBox {
         Box {
@@ -208,15 +214,19 @@ import kotlinx.coroutines.delay
 }
 @Composable fun GroupForm(p:Page,id:Long,vm:PlanModel,back:()->Unit) {
     val c=p.groups.find { it.id==id } ?: Category(name="",color=0,icon=0)
-    var name by rememberSaveable { mutableStateOf(c.name) }
+    var editedName by rememberSaveable { mutableStateOf<String?>(null) }
+    val name=editedName ?: c.name
     var color by rememberSaveable { mutableIntStateOf(c.color) }
     var icon by rememberSaveable { mutableIntStateOf(c.icon) }
     Heading(if(id==0L) tr(R.string.new_category) else tr(R.string.edit_category),back) {
         Spacer(Modifier.weight(1f))
-        TextButton({vm.run(back) {save(c.copy(name=name,icon=icon,color=color))}},enabled=name.isNotBlank()) { Text(tr(R.string.save),fontSize=17.sp) }
+        TextButton({
+            val stored=vm.page.value?.groups?.find { it.id==id } ?: c
+            vm.run(back) {save(stored.copy(name=editedName ?: stored.name,icon=icon,color=color))}
+        },enabled=name.isNotBlank()) { Text(tr(R.string.save),fontSize=17.sp) }
     }
     CardBox {
-        OutlinedTextField(name,{name=it},Modifier.fillMaxWidth(),label={Text(tr(R.string.group_name))},singleLine=true)
+        OutlinedTextField(name,{editedName=it},Modifier.fillMaxWidth(),label={Text(tr(R.string.group_name))},singleLine=true)
         Text(tr(R.string.group_color),fontWeight=FontWeight.Bold)
         Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
             palette.forEachIndexed { i,tint ->

@@ -30,7 +30,9 @@ import androidx.compose.ui.platform.LocalFocusManager
         onBackground=Ink,onSurface=Ink,surface=Color.White,secondaryContainer=Pink,onSecondaryContainer=Ink)) {
         val p by vm.page.collectAsState()
         Surface(Modifier.fillMaxSize(),color=Paper) {
-            val current=p
+            val context=androidx.compose.ui.platform.LocalContext.current
+            val labels=remember(context) { StarterLabels(context) }
+            val current=remember(p,labels) { p?.let(labels::display) }
             if(current==null) Box(contentAlignment=Alignment.Center) { CircularProgressIndicator() }
             else Shell(vm,current)
             if(vm.error.isNotBlank()) AlertDialog(onDismissRequest={vm.error=""},title={Text(tr(R.string.notice))},

@@ -17,8 +17,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 class PlanModel(private val app:Application):AndroidViewModel(app) {
     private val repository by lazy {
-        PlanRepository(Room.databaseBuilder(app,PlanDb::class.java,"dayloop.db").build(),app::getString)
+        PlanRepository(Room.databaseBuilder(app,PlanDb::class.java,"dayloop.db").build(),::localizedString)
     }
+    private fun localizedString(id:Int):String =
+        app.inLanguage(languageFor(app.resources.configuration.locales[0])).getString(id)
     @OptIn(ExperimentalCoroutinesApi::class)
     private val worker=Dispatchers.IO.limitedParallelism(1)
     val page=MutableStateFlow<Page?>(null)
@@ -54,7 +56,7 @@ class PlanModel(private val app:Application):AndroidViewModel(app) {
                 state.getOrNull()?.let { page.value=it }
                 val failure=result.exceptionOrNull() ?: state.exceptionOrNull()
                 if(failure!=null) {
-                    error=(failure as? IllegalArgumentException)?.message ?: app.getString(R.string.storage)
+                    error=(failure as? IllegalArgumentException)?.message ?: localizedString(R.string.storage)
                     retry=if(failure is IllegalArgumentException) null else if(result.isSuccess) {
                         { run(after) {} }
                     } else { { run(after,work) } }
@@ -67,6 +69,7 @@ class PlanModel(private val app:Application):AndroidViewModel(app) {
 class MainActivity:ComponentActivity() {
     private val model by viewModels<PlanModel>()
     private val media by viewModels<MediaModel>()
+    private val rotationPolicy by lazy { PhoneRotation(this) }
     private var midnight:Job?=null
     private val clockChange=object:BroadcastReceiver() {
         override fun onReceive(context:Context,intent:Intent) { watchClock() }
@@ -76,15 +79,15 @@ class MainActivity:ComponentActivity() {
         enableEdgeToEdge(statusBarStyle=androidx.activity.SystemBarStyle.light(0,0),
             navigationBarStyle=androidx.activity.SystemBarStyle.light(0,0))
         setContent {
-            CompositionLocalProvider(LocalMedia provides media) {
+            SystemLanguage { CompositionLocalProvider(LocalMedia provides media) {
                 Dayloop(model)
                 if(media.failed) androidx.compose.material3.AlertDialog(
                     onDismissRequest={media.failed=false},
-                    text={ androidx.compose.material3.Text(getString(R.string.media_error)) },
+                    text={ androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(R.string.media_error)) },
                     confirmButton={ androidx.compose.material3.TextButton({media.failed=false}) {
-                        androidx.compose.material3.Text(getString(R.string.close_media))
+                        androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(R.string.close_media))
                     } })
-            }
+            } }
         }
     }
     private fun watchClock() {
@@ -100,6 +103,7 @@ class MainActivity:ComponentActivity() {
     }
     override fun onStart() {
         super.onStart()
+        rotationPolicy.start()
         registerReceiver(clockChange,IntentFilter().apply {
             addAction(Intent.ACTION_TIME_CHANGED)
             addAction(Intent.ACTION_DATE_CHANGED)
@@ -108,6 +112,7 @@ class MainActivity:ComponentActivity() {
         watchClock()
     }
     override fun onStop() {
+        rotationPolicy.stop()
         midnight?.cancel()
         unregisterReceiver(clockChange)
         super.onStop()

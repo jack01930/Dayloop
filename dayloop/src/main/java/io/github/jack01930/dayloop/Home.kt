@@ -71,7 +71,9 @@ val rounded=RoundedCornerShape(16.dp)
     val b by animateFloatAsState(ratio(stages),tween(380),label="goals")
     Row(Modifier.fillMaxWidth().padding(vertical=9.dp),verticalAlignment=Alignment.CenterVertically,
         horizontalArrangement=Arrangement.SpaceEvenly) {
-        Box(Modifier.weight(1f).widthIn(max=194.dp).aspectRatio(1f),contentAlignment=Alignment.Center) {
+        val screen = androidx.compose.ui.platform.LocalConfiguration.current
+        val ringLimit = if (screen.screenWidthDp > screen.screenHeightDp) 136.dp else 194.dp
+        Box(Modifier.weight(1f, fill=false).widthIn(max=ringLimit).aspectRatio(1f),contentAlignment=Alignment.Center) {
             Canvas(Modifier.fillMaxSize().padding(5.dp)) {
                 val width=size.width*.085f
                 fun arc(inset:Float,c:Color,value:Float) {
