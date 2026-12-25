@@ -9,13 +9,14 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.*
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.room.Room
 import java.time.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 
-class PlanModel(private val app:Application):AndroidViewModel(app) {
+class PlanModel(private val app:Application,private val savedState:SavedStateHandle):AndroidViewModel(app) {
     private val repository by lazy {
         PlanRepository(Room.databaseBuilder(app,PlanDb::class.java,"dayloop.db").build(),::localizedString)
     }
@@ -24,8 +25,12 @@ class PlanModel(private val app:Application):AndroidViewModel(app) {
     @OptIn(ExperimentalCoroutinesApi::class)
     private val worker=Dispatchers.IO.limitedParallelism(1)
     val page=MutableStateFlow<Page?>(null)
-    var selected:Long?=null
-    var archivedId:Long?=null
+    private var selected:Long?
+        get()=savedState["selected"]
+        set(value) { savedState["selected"]=value }
+    private var archivedId:Long?
+        get()=savedState["archivedId"]
+        set(value) { savedState["archivedId"]=value }
     var error by mutableStateOf("")
     var retry:(()->Unit)?=null
     private var editing:Pair<Long,Long>?=null
