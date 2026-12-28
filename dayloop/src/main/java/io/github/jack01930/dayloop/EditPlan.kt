@@ -120,7 +120,7 @@ import androidx.compose.ui.unit.*
     else -> tr(R.string.date_span, planDate(start), planDate(end))
 }
 
-@Composable private fun affected(spec: ScheduleSpec, from: Long, removed: Set<Long>): String {
+@Composable internal fun affected(spec: ScheduleSpec, from: Long, removed: Set<Long>): String {
     val first = maxOf(from, spec.startDay)
     if (spec.kind == ScheduleKind.DATES) {
         val days = spec.dates.filter { it >= first && it !in removed }

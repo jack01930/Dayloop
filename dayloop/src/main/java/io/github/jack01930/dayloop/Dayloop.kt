@@ -35,7 +35,7 @@ import androidx.compose.ui.platform.LocalFocusManager
             val current=remember(p,labels) { p?.let(labels::display) }
             if(current==null) Box(contentAlignment=Alignment.Center) { CircularProgressIndicator() }
             else Shell(vm,current)
-            if(vm.error.isNotBlank()) AlertDialog(onDismissRequest={vm.error=""},title={Text(tr(R.string.notice))},
+            if(vm.error.isNotBlank()) PlanAlertDialog(onDismissRequest={vm.error=""},title={Text(tr(R.string.notice))},
                 text={Text(vm.error)},confirmButton={
                     TextButton({val retry=vm.retry;vm.error="";retry?.invoke()}) {Text(if(vm.retry==null) tr(R.string.ok) else tr(R.string.retry))}
                 })
@@ -87,7 +87,7 @@ import androidx.compose.ui.platform.LocalFocusManager
             val calendar=tab==1
             val list=if(calendar) calendarList else todayList
             LaunchedEffect(p.day,calendar) { if(calendar) list.scrollToItem(0) }
-            LazyColumn(base,state=list,verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(bottom=24.dp)) {
+            QuickAddList(base, list, p, calendar, vm, viewDay = { select(1,it) }) {
                 item {
                     Heading(if(calendar) tr(R.string.calendar) else tr(R.string.today)) {
                         if(!calendar) Text(dateText(p.day),Modifier.padding(start=14.dp),fontSize=15.sp)
@@ -103,10 +103,7 @@ import androidx.compose.ui.platform.LocalFocusManager
                 if(calendar) {
                     item { PlanningCalendar(p) { select(1,it) } }
                     item {
-                        Row(Modifier.fillMaxWidth().padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically) {
-                            Text(dateText(p.day), Modifier.weight(1f), fontWeight=FontWeight.Bold, fontSize=19.sp)
-                            TextButton({ go("calendarTask",0) }, enabled = !p.locked) { Text(tr(R.string.add_task)) }
-                        }
+                        Text(dateText(p.day), Modifier.padding(horizontal=6.dp), fontWeight=FontWeight.Bold, fontSize=19.sp)
                     }
                 }
                 item { key(p.day, p.entries.count { !it.daily }) { Rings(p) } }
@@ -165,6 +162,7 @@ import androidx.compose.ui.platform.LocalFocusManager
             }
         }
     }
+    vm.quick?.let { QuickAddSheet(p, it, vm) }
     vm.undo?.let { undo ->
         PlanAlertDialog(onDismissRequest = { vm.finishUndo(false) },
             title = { Text(tr(R.string.undo_shared)) },

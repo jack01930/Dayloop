@@ -41,7 +41,7 @@ internal fun inMonth(day: Long, month: YearMonth): Long =
     month.atDay(minOf(LocalDate.ofEpochDay(day).dayOfMonth, month.lengthOfMonth())).toEpochDay()
 
 internal fun calendarDraft(day: Long, now: Long) =
-    ScheduleDraft(DateMode.SINGLE, day, completedDay = day.takeIf { it < now })
+    ScheduleDraft(DateMode.SINGLE, day).withDefaultCompletion(now)
 
 internal data class CalendarMark(val progress: Progress? = null, val count: Int? = null)
 

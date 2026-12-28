@@ -17,6 +17,11 @@ data class Entry(val day:Long, val task:Long, val title:String, val detail:Strin
     val color:Int, val icon:Int, val daily:Boolean, val rank:Int, val done:Boolean, val note:String, val visible:Boolean)
 data class Mark(val day:Long,val task:Long,val done:Boolean,val daily:Boolean)
 
+// A restored form may predate the commit. Keep its receipt in the same transaction as the task.
+@Entity(indices = [Index("task")], foreignKeys = [ForeignKey(entity = Task::class,
+    parentColumns = ["id"], childColumns = ["task"], onDelete = ForeignKey.CASCADE)])
+data class TaskCreation(@PrimaryKey val requestId: String, val task: Long)
+
 @Dao
 interface PlanDao {
     @Query("SELECT * FROM Category ORDER BY id") fun categories():List<Category>
@@ -32,6 +37,9 @@ interface PlanDao {
     @Query("SELECT * FROM Entry WHERE task=:id ORDER BY day DESC") fun timeline(id:Long):List<Entry>
     @Insert fun add(c:Category):Long
     @Insert fun add(t:Task):Long
+    @Insert fun record(creation: TaskCreation)
+    @Query("SELECT task FROM TaskCreation WHERE requestId=:requestId")
+    fun createdTask(requestId: String): Long?
     @Upsert fun saveSchedule(schedule:TaskSchedule)
     @Query("SELECT * FROM TaskSchedule WHERE task=:task")
     fun schedule(task:Long):TaskSchedule?
@@ -119,8 +127,8 @@ interface PlanDao {
 }
 
 @Database(entities=[Category::class,Task::class,PlanDay::class,Entry::class,
-    TaskSchedule::class,TaskDate::class,TaskException::class,TaskCompletion::class,TaskRevision::class],
-    version=3,autoMigrations=[AutoMigration(from=2,to=3)],exportSchema=true)
+    TaskSchedule::class,TaskDate::class,TaskException::class,TaskCompletion::class,TaskRevision::class,TaskCreation::class],
+    version=4,autoMigrations=[AutoMigration(from=2,to=3), AutoMigration(from=3,to=4)],exportSchema=true)
 abstract class PlanDb: RoomDatabase() { abstract fun dao():PlanDao }
 
 data class Page(val now:Long, val day:Long, val first:Long, val locked:Boolean, val tasks:List<Task>,
@@ -237,8 +245,9 @@ class PlanRepository(private val db:PlanDb, private val text:(Int)->String, priv
     }
 
     /** Create a plan without materializing future days. Backfill only this task's elapsed dates. */
-    fun createScheduled(task: Task, spec: ScheduleSpec, completedDay: Long? = null): Long =
+    fun createScheduled(task: Task, spec: ScheduleSpec, completedDay: Long? = null, requestId: String? = null): Long =
         transaction(write = true) { now ->
+            if (requestId != null) dao.createdTask(requestId)?.let { return@transaction it }
             require(task.id == 0L && !task.archived)
             require(task.title.isNotBlank()) { text(R.string.missing_title) }
             val shared = spec.completionMode == CompletionMode.ONCE
@@ -248,6 +257,7 @@ class PlanRepository(private val db:PlanDb, private val text:(Int)->String, priv
                 carry = shared && completedDay != null && completedDay <= now
             )
             val id = dao.add(stored)
+            if (requestId != null) dao.record(TaskCreation(requestId, id))
             val schedule = spec.forTask(id)
             dao.saveSchedule(schedule)
             if (spec.dates.isNotEmpty()) dao.addDates(spec.dates.map { TaskDate(id, it) })
@@ -258,6 +268,8 @@ class PlanRepository(private val db:PlanDb, private val text:(Int)->String, priv
             fillDates(stored.copy(id = id), spec, now)
             id
         }
+
+    internal fun createdTask(requestId: String) = dao.createdTask(requestId)
 
     // Only new dates get a snapshot. Preserve earlier edits, notes and gaps from archiving.
     private fun fillDates(task: Task, spec: ScheduleSpec, through: Long, previous: ScheduleResolver? = null) {

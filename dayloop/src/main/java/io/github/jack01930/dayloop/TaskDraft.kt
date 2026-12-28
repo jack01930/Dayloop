@@ -1,6 +1,7 @@
 package io.github.jack01930.dayloop
 
 import java.io.Serializable
+import java.util.UUID
 
 internal enum class DateMode { DAILY, SINGLE, RANGE, MULTIPLE }
 
@@ -16,6 +17,19 @@ internal data class TaskDraft(
         title = title ?: stored.title, detail = detail ?: stored.detail, category = category,
         icon = icon, daily = schedule.mode == DateMode.DAILY
     )
+
+    fun newTask() = Task(title = title.orEmpty(), detail = detail.orEmpty(), category = category,
+        icon = icon, daily = schedule.mode == DateMode.DAILY)
+}
+
+internal data class QuickDraft(
+    val origin: Long,
+    val form: TaskDraft,
+    val requestId: String = UUID.randomUUID().toString(),
+    val keepOpen: Boolean = false
+) : Serializable {
+    fun next(group: Category, now: Long) = QuickDraft(origin,
+        TaskDraft(form.category, group.icon, schedule = form.schedule.withDefaultCompletion(now)))
 }
 
 internal data class ScheduleDraft(
@@ -32,6 +46,14 @@ internal data class ScheduleDraft(
         else -> false
     }
     val canCheck: Boolean get() = mode != DateMode.DAILY && (!multiple || completion == CompletionMode.ONCE)
+
+    fun withDefaultCompletion(now: Long) =
+        copy(completedDay = start.takeIf { mode != DateMode.DAILY && !multiple && it < now })
+
+    fun afterSelection(previous: ScheduleDraft, now: Long): ScheduleDraft =
+        if (mode != previous.mode || start != previous.start || end != previous.end || days != previous.days)
+            withDefaultCompletion(now)
+        else this
 
     fun spec(): ScheduleSpec = when (mode) {
         DateMode.DAILY -> ScheduleSpec(ScheduleKind.DAILY, start, end)

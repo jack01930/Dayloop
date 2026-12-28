@@ -42,7 +42,7 @@ internal fun verifyManagement(test: Context, app: Context) {
                 val old = editor(id)
                 return PlanChange(old, PlanAction.END, day, spec = old.endAt(day))
             }
-            check(db.openHelper.writableDatabase.version == 3)
+            check(db.openHelper.writableDatabase.version == 4)
             check(entry(1, start)?.note == "note")
             val day28 = start + 3
             val daily = editor(1)

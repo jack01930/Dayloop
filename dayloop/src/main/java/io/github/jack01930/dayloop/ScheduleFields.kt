@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource as tr
 import androidx.compose.ui.semantics.*
@@ -142,6 +143,8 @@ private enum class DateFieldType { START, END, SINGLE, MULTIPLE, COMPLETION }
             }
             if (draft.multiple && draft.completedDay != null) {
                 DateField(tr(R.string.completed_on), planDate(draft.completedDay)) { field = DateFieldType.COMPLETION }
+                Text(tr(R.string.applies_on, affected(draft.spec(), draft.completedDay, emptySet())),
+                    color = Muted, fontSize = 13.sp)
             }
         }
         if (!creating) Text(tr(R.string.schedule_history), fontSize = 13.sp, color = Muted)
@@ -159,6 +162,14 @@ private enum class DateFieldType { START, END, SINGLE, MULTIPLE, COMPLETION }
 ) {
     ScheduleCalendar(ScheduleDraft(DateMode.SINGLE, initial), DateFieldType.SINGLE, editor.now,
         title, editor::scheduled, dismiss) { select(it.start) }
+}
+
+@Composable private fun DateDialog(dismiss: () -> Unit, content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    Dialog(onDismissRequest = dismiss) {
+        CompositionLocalProvider(LocalContext provides context, LocalConfiguration provides configuration, content = content)
+    }
 }
 
 @Composable private fun ScheduleCalendar(
@@ -184,7 +195,7 @@ private enum class DateFieldType { START, END, SINGLE, MULTIPLE, COMPLETION }
     }
     val accent = if (draft.mode == DateMode.DAILY) Color(0xFFC63535) else Color(0xFF7241C9)
     val label = first.format(DateTimeFormatter.ofPattern(tr(R.string.month_year), LocalConfiguration.current.locales[0]))
-    Dialog(onDismissRequest = dismiss) {
+    DateDialog(dismiss) {
         Surface(shape = RoundedCornerShape(22.dp), color = Color.White) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(14.dp)) {
                 Text(tr(heading ?: title), Modifier.padding(6.dp), fontWeight = FontWeight.Bold, fontSize = 19.sp)

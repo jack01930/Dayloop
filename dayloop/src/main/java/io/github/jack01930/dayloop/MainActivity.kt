@@ -69,8 +69,58 @@ class PlanModel(private val app:Application, private val savedState: SavedStateH
     internal fun submitChange(request: PlanChange, undo: UndoPreview?, after: () -> Unit) =
         submit(after) { applyPlan(request, undo, ::mediaDays) }
 
-    internal fun submitNew(task: Task, spec: ScheduleSpec, completedDay: Long?, after: () -> Unit) =
-        submit(after) { createScheduled(task, spec, completedDay) }
+    internal fun submitNew(form: TaskDraft, requestId: String, after: () -> Unit) =
+        submit(after) { createScheduled(form.newTask(), form.schedule.spec(), form.schedule.completedDay, requestId) }
+
+    internal var quick by mutableStateOf(savedState.get<QuickDraft>("quick"))
+        private set
+    internal var addedDay by mutableStateOf<Long?>(null)
+        private set
+    internal var revealNewTask by mutableStateOf(false)
+        private set
+
+    private fun setDraft(value: QuickDraft?) {
+        savedState["quick"] = value
+        quick = value
+    }
+
+    internal fun openQuick(day: Long) {
+        val current = page.value ?: return
+        if (loading || savingTask || current.locked || quick != null) return
+        val group = current.groups.first()
+        addedDay = null
+        setDraft(QuickDraft(day, TaskDraft(group.id, group.icon, schedule = calendarDraft(day, current.now))))
+    }
+
+    internal fun editQuick(form: TaskDraft) {
+        if (!savingTask) quick?.let { setDraft(it.copy(form = form)) }
+    }
+
+    internal fun dismissQuick() {
+        if (!savingTask) setDraft(null)
+    }
+
+    internal fun clearAddResult() {
+        addedDay = null
+        revealNewTask = false
+    }
+
+    internal fun saveQuick(keepOpen: Boolean) {
+        val request = quick?.copy(keepOpen = keepOpen) ?: return
+        if (savingTask || request.form.title.isNullOrBlank()) return
+        setDraft(request)
+        submitNew(request.form, request.requestId) { finishQuick(request) }
+    }
+
+    private fun finishQuick(request: QuickDraft) {
+        val current = page.value ?: return
+        if (quick?.requestId != request.requestId) return
+        val schedule = request.form.schedule
+        addedDay = schedule.start.takeIf { it != request.origin || !schedule.includes(current.day) }
+        revealNewTask = addedDay == null
+        val category = current.groups.first { it.id == request.form.category }
+        setDraft(if (request.keepOpen) request.next(category, current.now) else null)
+    }
 
     private fun submit(after: () -> Unit, work: PlanRepository.() -> Unit) {
         if (savingTask) return
@@ -88,9 +138,18 @@ class PlanModel(private val app:Application, private val savedState: SavedStateH
         }
     }
 
-    init { refresh() }
+    init {
+        val restored = quick
+        if (restored == null) refresh() else {
+            var persisted = false
+            run(after = { if (persisted) finishQuick(restored) }) {
+                persisted = createdTask(restored.requestId) != null
+            }
+        }
+    }
     fun show(date:Long?=null,archive:Long?=null) {
         editing=null
+        clearAddResult()
         undo=null
         navigation++
         loading=true

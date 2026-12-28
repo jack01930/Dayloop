@@ -107,7 +107,7 @@ internal fun verifyMigration(test: Context, app: Context) {
             val dir = File(app.noBackupFilesDir, "media/${original.day}/${original.task}")
             files.forEach { check(File(dir, it.name).readText() == "attachment.${it.extension}") }
             val sql = db.openHelper.writableDatabase
-            check(sql.version == 3)
+            check(sql.version == 4)
             sql.query("PRAGMA foreign_key_check").use { check(!it.moveToFirst()) }
             repo.archive(64, false)
             check(repo.read().entries.single { it.task == 64L }.let { it.done && it.note == "归档备注" })

@@ -14,6 +14,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.*
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -204,16 +206,16 @@ import kotlinx.coroutines.delay
         EditPlan(p, id, vm, back, archive, selectedDay = calendarDay)
         return
     }
-    val blank = Task(title = "", detail = "", category = p.groups.first().id, icon = 0, daily = defaultDaily)
+    val blank = Task(title = "", detail = "", category = p.groups.first().id, icon = p.groups.first().icon, daily = defaultDaily)
+    val requestId = rememberSaveable { java.util.UUID.randomUUID().toString() }
     var form by rememberSaveable {
-        val schedule = calendarDay?.let { calendarDraft(it, p.now) }
-            ?: ScheduleDraft(if (defaultDaily) DateMode.DAILY else DateMode.SINGLE, p.now)
+        val schedule = ScheduleDraft(if (defaultDaily) DateMode.DAILY else DateMode.SINGLE, p.now)
         mutableStateOf(TaskDraft(blank.category, blank.icon, schedule = schedule))
     }
     Heading(tr(R.string.new_task), back) {
         Spacer(Modifier.weight(1f))
         Button({
-            vm.submitNew(form.applyTo(blank), form.schedule.spec(), form.schedule.completedDay, back)
+            vm.submitNew(form, requestId, back)
         }, enabled = !vm.savingTask && !p.locked && !form.title.isNullOrBlank()) { Text(tr(R.string.save)) }
     }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 18.dp),
@@ -224,6 +226,7 @@ import kotlinx.coroutines.delay
 
 // The full page and quick-add sheet can supply different defaults and save actions.
 @Composable internal fun TaskFields(p: Page, initial: Task, form: TaskDraft, showSchedule: Boolean = true,
+    quickFocus: FocusRequester? = null,
     update: (TaskDraft) -> Unit) {
     val group = p.groups.first { it.id == form.category }
     var categories by remember { mutableStateOf(false) }
@@ -231,14 +234,17 @@ import kotlinx.coroutines.delay
     var more by rememberSaveable { mutableStateOf(initial.detail.isNotBlank()) }
     CardBox {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            val iconLabel = tr(R.string.icon)
-            Box(Modifier.clip(rounded).semantics { contentDescription = iconLabel }
-                .clickable(onClickLabel = tr(R.string.pick)) { picking = !picking }) {
-                Badge(group.color, form.icon)
+            if (quickFocus == null) {
+                val iconLabel = tr(R.string.icon)
+                Box(Modifier.clip(rounded).semantics { contentDescription = iconLabel }
+                    .clickable(onClickLabel = tr(R.string.pick)) { picking = !picking }) {
+                    Badge(group.color, form.icon)
+                }
+                Spacer(Modifier.width(12.dp))
             }
-            Spacer(Modifier.width(12.dp))
             OutlinedTextField(form.title ?: initial.title, { update(form.copy(title = it)) },
-                Modifier.weight(1f), label = { Text(tr(R.string.title)) }, singleLine = true)
+                Modifier.weight(1f).then(if (quickFocus == null) Modifier else Modifier.focusRequester(quickFocus)),
+                label = { Text(tr(R.string.title)) }, singleLine = true)
         }
         if (picking) Picker(form.icon) { update(form.copy(icon = it)); picking = false }
         Box {
@@ -253,12 +259,19 @@ import kotlinx.coroutines.delay
             }
         }
     }
-    if (showSchedule) ScheduleFields(form.schedule, p.now, initial.id == 0L) { update(form.copy(schedule = it)) }
+    if (showSchedule) ScheduleFields(form.schedule, p.now, initial.id == 0L) {
+        update(form.copy(schedule = if (initial.id == 0L) it.afterSelection(form.schedule, p.now) else it))
+    }
     CardBox {
         Row(Modifier.fillMaxWidth().clickable { more = !more }.heightIn(min = 40.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Text(tr(R.string.details), Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+            Text(tr(if (quickFocus == null) R.string.details else R.string.more_settings),
+                Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
             Icon(if (more) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null)
+        }
+        if (more && quickFocus != null) {
+            Text(tr(R.string.icon), fontWeight = FontWeight.Bold)
+            Picker(form.icon) { update(form.copy(icon = it)) }
         }
         if (more) OutlinedTextField(form.detail ?: initial.detail, { update(form.copy(detail = it)) },
             Modifier.fillMaxWidth(), label = { Text(tr(R.string.details)) }, minLines = 3)

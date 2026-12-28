@@ -50,6 +50,14 @@
     <string name="new_task">新增任务</string>
     <string name="edit_task">编辑任务</string>
     <string name="save">保存</string>
+    <string name="save_next">保存并继续</string>
+    <string name="more_settings">更多设置</string>
+    <string name="quick_today">添加今天的任务</string>
+    <string name="quick_tomorrow">添加明天的任务</string>
+    <string name="quick_date">添加%1$s的任务</string>
+    <string name="quick_date_pattern">M月d日</string>
+    <string name="added_date">已添加至%1$s</string>
+    <string name="view_added">查看</string>
     <string name="title">任务名称</string>
     <string name="details">任务描述</string>
     <string name="category">分类</string>

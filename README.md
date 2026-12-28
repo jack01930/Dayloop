@@ -19,7 +19,13 @@ In **Calendar**, swipe or use the arrows to change months. Tap the month heading
 
 On past days, a small ring shows the proportion of all scheduled tasks completed. Purple numbers under future dates count tasks with custom dates, including those finished early. Zero counts stay blank. Select a day to see its two rings and checklist.
 
-Use **＋ Add task** beside the selected date. A past single-day task starts checked unless you clear the checkbox. Ticking a future task records completion on its scheduled day. Tap the pencil for today or a future date to edit the plan or skip one occurrence. Before undoing a shared completion, review its effective date and all affected dates.
+A past single-day task starts checked unless you clear the checkbox. Ticking a future task records completion on its scheduled day. Tap the pencil for today or a future date to edit the plan or skip one occurrence. Before undoing a shared completion, review its effective date and all affected dates.
+
+## Add several tasks for the same date
+
+In **Today** or **Calendar**, tap the coral button above the navigation bar. The form starts on the date shown on the button. If the button is hidden, scroll up or reach the end of the list. Choose **More settings** to change the icon or add a description.
+
+[Save and continue](docs/images/en-quick.png) keeps the category, schedule and completion rule. The next task starts with a blank name and description, the category icon and a fresh completion state. **Cancel** discards only the current draft. If you change the date, the original day stays selected after saving. Tap **View** to jump to the new date.
 
 ## Plan a task
 

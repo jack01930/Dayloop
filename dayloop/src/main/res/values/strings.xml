@@ -51,6 +51,14 @@
     <string name="new_task">New task</string>
     <string name="edit_task">Edit task</string>
     <string name="save">Save</string>
+    <string name="save_next">Save and continue</string>
+    <string name="more_settings">More settings</string>
+    <string name="quick_today">Add a task for today</string>
+    <string name="quick_tomorrow">Add a task for tomorrow</string>
+    <string name="quick_date">Add a task for %1$s</string>
+    <string name="quick_date_pattern">MMM d</string>
+    <string name="added_date">Added for %1$s</string>
+    <string name="view_added">View</string>
     <string name="title">Task name</string>
     <string name="details">Description</string>
     <string name="category">Category</string>
