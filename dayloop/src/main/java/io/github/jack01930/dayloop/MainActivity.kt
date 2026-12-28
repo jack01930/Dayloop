@@ -31,6 +31,28 @@ class PlanModel(private val app:Application):AndroidViewModel(app) {
     var archivedId:Long?=null
     var error by mutableStateOf("")
     var retry:(()->Unit)?=null
+    var savingTask by mutableStateOf(false)
+        private set
+
+    suspend fun loadSchedule(id: Long): ScheduleSpec? = withContext(worker) {
+        try {
+            repository.scheduleSpec(id)
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            null
+        }
+    }
+
+    fun submitTask(task: Task, original: ScheduleSpec?, spec: ScheduleSpec, completedDay: Long?, after: () -> Unit) {
+        if (savingTask) return
+        savingTask = true
+        run(after = after, finished = { savingTask = false }) {
+            if (original == null) createScheduled(task, spec, completedDay)
+            else updateScheduled(task, original, spec) { day, id ->
+                mediaDirectory(app, day, id).listFiles().orEmpty().any { it.extension in listOf("image", "video") }
+            }
+        }
+    }
     private var editing:Pair<Long,Long>?=null
     fun focus(e:Entry,active:Boolean) {
         val key=e.day to e.task
@@ -49,20 +71,21 @@ class PlanModel(private val app:Application):AndroidViewModel(app) {
         refresh()
     }
     fun refresh() = run { }
-    fun run(after:()->Unit={}, work:PlanRepository.()->Unit) {
+    fun run(after:()->Unit={}, finished:()->Unit={}, work:PlanRepository.()->Unit) {
         val date=selected ?: editing?.first
         val archive=archivedId
         viewModelScope.launch(worker) {
             val result=runCatching { repository.work() }
             val state=runCatching { repository.read(date,archive) }
             withContext(Dispatchers.Main.immediate) {
+                finished()
                 state.getOrNull()?.let { page.value=it }
                 val failure=result.exceptionOrNull() ?: state.exceptionOrNull()
                 if(failure!=null) {
                     error=(failure as? IllegalArgumentException)?.message ?: localizedString(R.string.storage)
                     retry=if(failure is IllegalArgumentException) null else if(result.isSuccess) {
                         { run(after) {} }
-                    } else { { run(after,work) } }
+                    } else { { run(after,finished,work) } }
                 } else after()
             }
         }

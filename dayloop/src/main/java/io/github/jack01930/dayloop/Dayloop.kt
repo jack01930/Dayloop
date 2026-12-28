@@ -105,7 +105,7 @@ import androidx.compose.ui.platform.LocalFocusManager
                 }
             }
         } else key(screen,id) {
-            val modifier=if(screen=="tasks") base else base.verticalScroll(rememberScrollState())
+            val modifier=if(screen in listOf("tasks","task","newCustom")) base else base.verticalScroll(rememberScrollState())
             Column(modifier.padding(vertical=6.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
                 when(screen) {
                     "" -> {
@@ -119,7 +119,7 @@ import androidx.compose.ui.platform.LocalFocusManager
                         Heading(tr(R.string.tasks),::back)
                         TaskList(p,vm,::go)
                     }
-                    "task","newGoal" -> TaskForm(p,id,vm,screen!="newGoal",::back) {confirm=it}
+                    "task","newCustom" -> TaskForm(p,id,vm,screen!="newCustom",::back) {confirm=it}
                     "groups" -> {
                         Heading(tr(R.string.categories),::back)
                         CategoryList(p,::go)

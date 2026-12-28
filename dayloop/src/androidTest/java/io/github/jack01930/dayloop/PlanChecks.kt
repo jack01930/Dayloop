@@ -13,9 +13,10 @@ class PlanChecks : Instrumentation() {
         try {
             verifyMigration(context,targetContext)
             verifyScheduling(targetContext)
+            verifyTaskForm(targetContext)
             val db=Room.inMemoryDatabaseBuilder(targetContext,PlanDb::class.java).build()
             try { verify(db) } finally { db.close() }
-            output.putString("stream","PASS Dayloop migration, scheduling, completion, progress and calendar checks")
+            output.putString("stream","PASS Dayloop migration, scheduling, task form, completion, progress and calendar checks")
             finish(Activity.RESULT_OK,output)
         } catch(e:Throwable) {
             output.putString("stream",e.stackTraceToString())
