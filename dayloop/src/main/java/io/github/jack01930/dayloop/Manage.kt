@@ -198,15 +198,17 @@ import kotlinx.coroutines.delay
         }
     }
 }
-@Composable fun TaskForm(p: Page, id: Long, vm: PlanModel, defaultDaily: Boolean, back: () -> Unit, archive: (Task) -> Unit) {
+@Composable fun TaskForm(p: Page, id: Long, vm: PlanModel, defaultDaily: Boolean, back: () -> Unit,
+    calendarDay: Long? = null, archive: (Task) -> Unit) {
     if (id != 0L) {
-        EditPlan(p, id, vm, back, archive)
+        EditPlan(p, id, vm, back, archive, selectedDay = calendarDay)
         return
     }
     val blank = Task(title = "", detail = "", category = p.groups.first().id, icon = 0, daily = defaultDaily)
     var form by rememberSaveable {
-        mutableStateOf(TaskDraft(blank.category, blank.icon, schedule =
-            ScheduleDraft(if (defaultDaily) DateMode.DAILY else DateMode.SINGLE, p.now)))
+        val schedule = calendarDay?.let { calendarDraft(it, p.now) }
+            ?: ScheduleDraft(if (defaultDaily) DateMode.DAILY else DateMode.SINGLE, p.now)
+        mutableStateOf(TaskDraft(blank.category, blank.icon, schedule = schedule))
     }
     Heading(tr(R.string.new_task), back) {
         Spacer(Modifier.weight(1f))

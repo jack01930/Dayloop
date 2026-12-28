@@ -131,6 +131,12 @@ import androidx.compose.ui.unit.*
     return range(first, spec.endDay) + if (excluded.isEmpty()) "" else "\n" + tr(R.string.excluding, dates(excluded))
 }
 
+@Composable internal fun UndoDetails(undo: UndoPreview) {
+    Text(tr(R.string.undo_impact, planDate(undo.source.day)))
+    Text(undo.dates?.let { dates(it) } ?: range(undo.source.day, undo.endDay))
+    if (undo.excluded.isNotEmpty()) Text(tr(R.string.excluding, dates(undo.excluded)))
+}
+
 @Composable private fun ChangePreview(
     change: PlanChange, enabled: Boolean, cancel: () -> Unit, submit: (UndoPreview?) -> Unit
 ) {
@@ -146,11 +152,10 @@ import androidx.compose.ui.unit.*
         change.action == PlanAction.REMOVE -> R.string.remove_one
         else -> R.string.review_changes
     }
-    AlertDialog(onDismissRequest = cancel, title = { Text(tr(title)) }, text = {
+    PlanAlertDialog(onDismissRequest = cancel, title = { Text(tr(title)) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (second && undo != null) {
-                Text(tr(R.string.undo_impact, planDate(undo.source.day)))
-                Text(undo.dates?.let { dates(it) } ?: affected(editor.spec, undo.source.day, undo.excluded))
+                UndoDetails(undo)
             } else {
                 when (change.action) {
                     PlanAction.DELETE -> {

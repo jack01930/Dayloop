@@ -215,10 +215,9 @@ class PlanRepository(private val db:PlanDb, private val text:(Int)->String, priv
         val day = selected ?: now
         val month = LocalDate.ofEpochDay(day).withDayOfMonth(1)
         val start = month.toEpochDay() - 6
-        // Today and History only render elapsed marks. Avoid projecting the rest of
-        // the month on each note edit. Calendar callers can request progress ranges.
-        val monthEnd = month.plusMonths(1).toEpochDay() - 1
-        val end = if (day > now) monthEnd else minOf(monthEnd, now)
+        // Read the calendar's entire grid, including the trailing days of the next
+        // month, in the same transaction as the list. Today needs no projection.
+        val end = if (selected != null) calendarGrid(month).last else now
         val tasks = dao.tasks()
         val groups = dao.categories()
         val window = if (end > last) PlanWindow(dao, maxOf(start, last + 1), end, tasks, groups) else null
@@ -296,8 +295,14 @@ class PlanRepository(private val db:PlanDb, private val text:(Int)->String, priv
         transaction(write = true) { now ->
             val schedule = requireNotNull(dao.schedule(task))
             val item = requireNotNull(dao.task(task))
-            require(!item.archived)
             val occurrence = PlanWindow(dao, day, day, listOf(item)).entries(day).singleOrNull()
+            // An archived or rescheduled plan can still have a visible historical
+            // entry. A correction outside the current plan affects that entry alone.
+            if (day < now && occurrence == null) {
+                require(dao.checked(day, task) != null) { text(R.string.expired) }
+                check(dao.check(day, task, done) == 1)
+                return@transaction null
+            }
             requireNotNull(occurrence) { text(R.string.expired) }
             val checked = if (day > now) occurrence.done
                 else requireNotNull(dao.checked(day, task)) { text(R.string.expired) }
@@ -334,8 +339,7 @@ class PlanRepository(private val db:PlanDb, private val text:(Int)->String, priv
         updateShared(schedule, source.day, false, now)
     }
 
-    // The legacy History screen promises single-day corrections. It does not
-    // authorize retroactive shared undo; the calendar will use setCompleted.
+    // Compatibility for the old single-day correction API. The UI uses setCompleted.
     fun mark(e: Entry, history: Boolean) = change { now ->
         require(e.day == now || (history && e.day < now)) { text(R.string.expired) }
         check(dao.check(e.day, e.task, !e.done) == 1)

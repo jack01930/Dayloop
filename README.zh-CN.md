@@ -8,10 +8,18 @@
 </div>
 
 <table>
-<tr><td width="33%" align="center"><strong>今日双环</strong><br><br><a href="docs/images/zh-today.png"><img src="docs/images/zh-today.png" alt="今日双环" width="100%"></a></td><td width="33%" align="center"><strong>展开备注</strong><br><br><a href="docs/images/zh-notes.png"><img src="docs/images/zh-notes.png" alt="展开备注" width="100%"></a></td><td width="33%" align="center"><strong>按日回看</strong><br><br><a href="docs/images/zh-history.png"><img src="docs/images/zh-history.png" alt="按日回看" width="100%"></a></td></tr>
+<tr><td width="33%" align="center"><strong>今日双环</strong><br><br><a href="docs/images/zh-today.png"><img src="docs/images/zh-today.png" alt="今日双环" width="100%"></a></td><td width="33%" align="center"><strong>展开备注</strong><br><br><a href="docs/images/zh-notes.png"><img src="docs/images/zh-notes.png" alt="展开备注" width="100%"></a></td><td width="33%" align="center"><strong>日历规划</strong><br><br><a href="docs/images/zh-history.png"><img src="docs/images/zh-history.png" alt="日历规划" width="100%"></a></td></tr>
 </table>
 
 点卡片打勾，点箭头展开当天的备注与附件。**珊瑚红外环**统计每日重复任务，**紫色内环**统计自定义时间任务。双环只计算所选日期需要执行的任务。卡片上的七个小格显示最近一周的记录，最右边是所选日期。
+
+## 回顾过去，规划未来
+
+在「日历」左右滑动或点箭头翻月，点年月标题可直接选年月。浅色日期属于相邻月份，点它就能跨月。实心底色表示当前选择，珊瑚红描边标出今天。点「回到今天」会在日历中选中今天。
+
+过去日期的小环表示当天所有任务的完成比例。未来日期下方的紫色数字只统计自定义时间任务，提前完成仍计入，没有安排时留空。点日期即可查看当天的双环和清单。
+
+点所选日期旁的「＋ 新增任务」即可安排当天任务。补录过去的单日任务时默认勾选已完成，可以取消。未来任务能提前打卡，勾选记在原执行日。点今天或未来任务旁的铅笔可按日期编辑或移除这次安排。撤销共享完成记录前可核对原生效日和影响范围。
 
 ## 安排任务时间
 

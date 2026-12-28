@@ -33,6 +33,24 @@ internal fun SystemLanguage(content: @Composable () -> Unit) {
     )
 }
 
+// Compose dialogs supply their own window context. Keep dates and strings in the page language.
+@Composable internal fun PlanAlertDialog(
+    onDismissRequest: () -> Unit,
+    title: @Composable () -> Unit,
+    text: @Composable () -> Unit,
+    confirmButton: @Composable () -> Unit,
+    dismissButton: (@Composable () -> Unit)? = null
+) {
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    fun localized(slot: @Composable () -> Unit): @Composable () -> Unit = {
+        CompositionLocalProvider(LocalContext provides context, LocalConfiguration provides configuration, content = slot)
+    }
+    androidx.compose.material3.AlertDialog(onDismissRequest = onDismissRequest,
+        title = localized(title), text = localized(text), confirmButton = localized(confirmButton),
+        dismissButton = dismissButton?.let { localized(it) })
+}
+
 // The original database stored the translated text, not resource keys.
 // Match the original ID and field value. Never translate free-form notes.
 internal class StarterLabels(context: Context) {

@@ -114,7 +114,7 @@ val rounded=RoundedCornerShape(16.dp)
             fontSize=unit*1.25f,lineHeight=unit*1.6f,fontWeight=FontWeight.Bold,maxLines=1)
     }
 }
-@Composable fun PlanCard(e:Entry,p:Page,vm:PlanModel,history:Boolean,onDate:(Long)->Unit) {
+@Composable fun PlanCard(e:Entry,p:Page,vm:PlanModel,calendar:Boolean,onEdit:()->Unit,onDate:(Long)->Unit) {
     var open by rememberSaveable(e.day,e.task) { mutableStateOf(false) }
     val bg by animateColorAsState(if(e.done) Pink else Color.White,tween(220),label="completion")
     val haptic=LocalHapticFeedback.current
@@ -124,7 +124,7 @@ val rounded=RoundedCornerShape(16.dp)
         Row(verticalAlignment=Alignment.CenterVertically) {
             Row(Modifier.weight(1f).clickable(enabled=!p.locked,onClickLabel=if(e.done) tr(R.string.undo) else tr(R.string.mark)) {
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                vm.run { mark(e,history) }
+                vm.toggle(e)
             }.padding(start=12.dp,top=10.dp,bottom=10.dp),verticalAlignment=Alignment.CenterVertically) {
                 Badge(e.color,e.icon)
                 Column(Modifier.weight(1f).padding(horizontal=11.dp)) {
@@ -139,6 +139,9 @@ val rounded=RoundedCornerShape(16.dp)
                     }
                 }
                 if(e.done) Icon(Icons.Rounded.Check,tr(R.string.done),tint=Color(0xFFF74049),modifier=Modifier.size(27.dp))
+            }
+            if (calendar && e.day >= p.now) IconButton(onEdit, enabled = !p.locked) {
+                Icon(Icons.Rounded.Edit, tr(R.string.edit_task), Modifier.size(20.dp), tint=Muted)
             }
             IconButton({open=!open}) {
                 Icon(if(open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
@@ -166,20 +169,23 @@ val rounded=RoundedCornerShape(16.dp)
                         color=if(mark==null) Color(0xFFA09AA0) else Ink)
                 }
             }
-            var draft by remember(e.task,e.day) { mutableStateOf(e.note) }
-            DisposableEffect(e.task,e.day) { onDispose { if(!history) vm.focus(e,false) } }
-            OutlinedTextField(draft,{ draft=it; vm.run { note(e,it) } },
-                Modifier.fillMaxWidth().onFocusChanged { if(!history) vm.focus(e,it.isFocused) },
-                enabled=!p.locked,label={ Text(if(e.day==p.now) tr(R.string.today_note) else tr(R.string.note,dateText(e.day))) },
-                minLines=2,maxLines=6,singleLine=false,shape=RoundedCornerShape(12.dp))
-            AttachmentRow(e,p.locked)
+            // Future entries are projections and do not own a persisted note or media directory yet.
+            if (e.day <= p.now) {
+                var draft by remember(e.task,e.day) { mutableStateOf(e.note) }
+                DisposableEffect(e.task,e.day) { onDispose { if(!calendar) vm.focus(e,false) } }
+                OutlinedTextField(draft,{ draft=it; vm.run { note(e,it) } },
+                    Modifier.fillMaxWidth().onFocusChanged { if(!calendar) vm.focus(e,it.isFocused) },
+                    enabled=!p.locked,label={ Text(if(e.day==p.now) tr(R.string.today_note) else tr(R.string.note,dateText(e.day))) },
+                    minLines=2,maxLines=6,singleLine=false,shape=RoundedCornerShape(12.dp))
+                AttachmentRow(e,p.locked)
+            }
         }
     }
 }
 @Composable fun MonthGrid(first:LocalDate,cell:@Composable (Long)->Unit) {
     val lead=first.dayOfWeek.value-1
     Column {
-        Row { tr(R.string.week).forEach { Box(Modifier.weight(1f).height(26.dp),Alignment.Center) { Text(it.toString(),fontSize=12.sp,color=Muted) } } }
+        WeekHeader()
         repeat((first.lengthOfMonth()+lead+6)/7) { week ->
             Row {
                 repeat(7) { col ->
@@ -190,28 +196,12 @@ val rounded=RoundedCornerShape(16.dp)
         }
     }
 }
-@Composable fun History(p:Page,select:(Long)->Unit) {
-    val first=LocalDate.ofEpochDay(p.day).withDayOfMonth(1)
-    val days=remember(p.marks) { p.marks.groupBy { it.day } }
-    CardBox {
-        Row(Modifier.fillMaxWidth().background(Pink,rounded),verticalAlignment=Alignment.CenterVertically,
-            horizontalArrangement=Arrangement.SpaceBetween) {
-            IconButton({select(maxOf(p.first,first.minusMonths(1).toEpochDay()))},enabled=first.toEpochDay()>p.first) { Icon(Icons.Rounded.ChevronLeft,tr(R.string.prev_month)) }
-            Text(first.format(java.time.format.DateTimeFormatter.ofPattern(tr(R.string.month_year), androidx.compose.ui.platform.LocalConfiguration.current.locales[0])),fontWeight=FontWeight.Bold)
-            IconButton({select(first.plusMonths(1).toEpochDay())},enabled=first.plusMonths(1).toEpochDay()<=p.now) { Icon(Icons.Rounded.ChevronRight,tr(R.string.next_month)) }
-        }
-        MonthGrid(first) { day ->
-            val enabled=day in p.first..p.now
-            val rows=days[day].orEmpty().filter { it.daily }
-            Box(Modifier.size(38.dp).padding(2.dp).clip(CircleShape)
-                .background(if(day==p.day) Coral else Color.Transparent).clickable(enabled=enabled) {select(day)},Alignment.Center) {
-                if(rows.isNotEmpty() && day!=p.day) Canvas(Modifier.fillMaxSize().padding(2.dp)) {
-                    drawArc(Coral,-90f,360f*rows.count { it.done }/rows.size,false,style=Stroke(2.dp.toPx(),cap=StrokeCap.Round))
-                }
-                Text(LocalDate.ofEpochDay(day).dayOfMonth.toString(),fontSize=14.sp,
-                    color=when { day==p.day->Color.White;enabled->Ink;else->Color.LightGray })
+@Composable internal fun WeekHeader() {
+    Row {
+        tr(R.string.week).forEach {
+            Box(Modifier.weight(1f).height(26.dp), Alignment.Center) {
+                Text(it.toString(), fontSize = 12.sp, color = Muted)
             }
         }
     }
-    Text(tr(R.string.selected_date,dateText(p.day)),Modifier.padding(6.dp),fontSize=14.sp,color=Muted)
 }

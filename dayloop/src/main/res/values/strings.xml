@@ -4,7 +4,6 @@
     <string name="ok">OK</string>
     <string name="retry">Retry</string>
     <string name="today">Today</string>
-    <string name="history">History</string>
     <string name="manage">Manage</string>
     <string name="today_link">Back to today</string>
     <string name="calendar">Calendar</string>
@@ -41,7 +40,10 @@
     <string name="week">MTWTFSS</string>
     <string name="prev_month">Previous month</string>
     <string name="next_month">Next month</string>
-    <string name="selected_date">%1$s  ·  Edits apply to this day only</string>
+    <plurals name="planned_tasks">
+        <item quantity="one">%1$d task with custom dates</item>
+        <item quantity="other">%1$d tasks with custom dates</item>
+    </plurals>
     <string name="overview">Overview</string>
     <string name="drag">Drag to reorder</string>
     <string name="add_task">＋ Add task</string>
@@ -176,4 +178,10 @@
     <string name="review_undo">Review undo</string>
     <string name="confirm_change">Confirm</string>
     <string name="replace_revisions">This replaces the changes scheduled to start on %1$s.</string>
+    <string name="choose_month">Choose month and year</string>
+    <string name="choose_year">Choose year</string>
+    <string name="previous_year">Previous year</string>
+    <string name="next_year">Next year</string>
+    <string name="month_short">MMM</string>
+    <string name="calendar_progress">%1$d%% complete</string>
 </resources>

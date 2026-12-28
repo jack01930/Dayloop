@@ -8,10 +8,18 @@
 </div>
 
 <table>
-<tr><td width="33%" align="center"><strong>Today</strong><br><br><a href="docs/images/en-today.png"><img src="docs/images/en-today.png" alt="Today" width="100%"></a></td><td width="33%" align="center"><strong>Notes & media</strong><br><br><a href="docs/images/en-notes.png"><img src="docs/images/en-notes.png" alt="Notes & media" width="100%"></a></td><td width="33%" align="center"><strong>History</strong><br><br><a href="docs/images/en-history.png"><img src="docs/images/en-history.png" alt="History" width="100%"></a></td></tr>
+<tr><td width="33%" align="center"><strong>Today</strong><br><br><a href="docs/images/en-today.png"><img src="docs/images/en-today.png" alt="Today" width="100%"></a></td><td width="33%" align="center"><strong>Notes & media</strong><br><br><a href="docs/images/en-notes.png"><img src="docs/images/en-notes.png" alt="Notes & media" width="100%"></a></td><td width="33%" align="center"><strong>Calendar</strong><br><br><a href="docs/images/en-history.png"><img src="docs/images/en-history.png" alt="Calendar" width="100%"></a></td></tr>
 </table>
 
 Tap a card to check off a task. Tap its arrow to add notes, photos or video for that date. The **coral outer ring** counts everyday tasks and the **violet inner ring** counts tasks with custom dates. Only tasks scheduled for the selected day count. The seven squares on each card show the week ending on that date.
+
+## Review past days and plan ahead
+
+In **Calendar**, swipe or use the arrows to change months. Tap the month heading to jump to a year and month, or tap a faded date to open the adjacent month. A filled circle shows the selection. A coral outline marks today. **Back to today** selects today without leaving the calendar.
+
+On past days, a small ring shows the proportion of all scheduled tasks completed. Purple numbers under future dates count tasks with custom dates, including those finished early. Zero counts stay blank. Select a day to see its two rings and checklist.
+
+Use **＋ Add task** beside the selected date. A past single-day task starts checked unless you clear the checkbox. Ticking a future task records completion on its scheduled day. Tap the pencil for today or a future date to edit the plan or skip one occurrence. Before undoing a shared completion, review its effective date and all affected dates.
 
 ## Plan a task
 
