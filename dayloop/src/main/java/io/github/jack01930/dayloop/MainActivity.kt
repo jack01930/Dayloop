@@ -17,7 +17,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 class PlanModel(private val app:Application):AndroidViewModel(app) {
     private val repository by lazy {
-        PlanRepository(Room.databaseBuilder(app,PlanDb::class.java,"dayloop.db").build(),::localizedString)
+        val db=Room.databaseBuilder(app,PlanDb::class.java,"dayloop.db")
+            .addMigrations(MIGRATION_1_2)
+            .build()
+        PlanRepository(db,::localizedString)
     }
     private fun localizedString(id:Int):String =
         app.inLanguage(languageFor(app.resources.configuration.locales[0])).getString(id)

@@ -11,9 +11,10 @@ class PlanChecks : Instrumentation() {
     override fun onStart() {
         val output=Bundle()
         try {
+            verifyMigration(context,targetContext)
             val db=Room.inMemoryDatabaseBuilder(targetContext,PlanDb::class.java).build()
             try { verify(db) } finally { db.close() }
-            output.putString("stream","PASS Dayloop Room and calendar checks")
+            output.putString("stream","PASS Dayloop Room v1 to v2 migration, fresh install and calendar checks")
             finish(Activity.RESULT_OK,output)
         } catch(e:Throwable) {
             output.putString("stream",e.stackTraceToString())
@@ -30,6 +31,10 @@ class PlanChecks : Instrumentation() {
         var now=start
         val repo=PlanRepository(db,targetContext::getString) {now}
         val page=repo.read()
+        val dao=db.dao()
+        page.tasks.forEach { task ->
+            check(dao.schedule(task.id)==TaskSchedule.legacy(task.id,task.daily,start))
+        }
         val chinese=targetContext.inLanguage(java.util.Locale.SIMPLIFIED_CHINESE)
         val english=targetContext.inLanguage(java.util.Locale.US)
         check(languageFor(java.util.Locale.TAIWAN)==java.util.Locale.SIMPLIFIED_CHINESE)
@@ -50,6 +55,7 @@ class PlanChecks : Instrumentation() {
         check(repo.read().entries.none { !it.daily })
         repo.save(Task(title="Goal",detail="",category=page.groups.first().id,icon=0,daily=false))
         val newGoal=repo.read().entries.single { !it.daily }
+        check(dao.schedule(newGoal.task)==TaskSchedule(newGoal.task,ScheduleKind.RANGE,start,null,CompletionMode.ONCE))
         check(!newGoal.done)
         repo.mark(newGoal,false)
         check(repo.read().entries.single { !it.daily }.done)
@@ -63,6 +69,8 @@ class PlanChecks : Instrumentation() {
         check(repo.read().entries.first { it.task==a.task }.note==longNote)
         repo.mark(a,false)
         repo.mark(b,false)
+        check(dao.completions(a.task).single().let { !it.shared && it.day==start && it.completedAtMillis!=null })
+        check(dao.completions(b.task).single().let { it.shared && it.day==start && it.completedAtMillis!=null })
         repo.note(b,"记录🗓️\n第二行")
         now++
         check(repo.read(start).entries.first { it.task==a.task }.note==longNote)
@@ -77,6 +85,8 @@ class PlanChecks : Instrumentation() {
         check(repo.read().entries.first {it.task==b.task}.done)
         check(repo.read(start+3).entries.first {it.task==b.task}.done)
         repo.save(page.tasks.first {it.id==b.task}.copy(title="新标题",daily=true))
+        check(dao.schedule(b.task)==TaskSchedule.legacy(b.task,true,now))
+        check(dao.completions(b.task).single().let { !it.shared && it.day==now })
         check(repo.read().entries.first {it.task==b.task}.done)
         check(repo.read(start).entries.first {it.task==b.task}.title==b.title)
         repo.note(repo.read().entries.first {it.task==a.task},"保留")
@@ -97,12 +107,16 @@ class PlanChecks : Instrumentation() {
         repo.save(Task(title="样例",detail="测试",category=group.id,icon=1,daily=true))
         val task=repo.read().tasks.last()
         repo.mark(repo.read().entries.last(),false)
+        val completedAt=checkNotNull(dao.completionTime(task.id,now))
         repo.save(task.copy(daily=false))
+        check(dao.schedule(task.id)==TaskSchedule.legacy(task.id,false,now))
+        check(dao.completions(task.id).single()==TaskCompletion(task.id,now,true,completedAt))
         val order=repo.read().tasks.map {it.id}.reversed()
         repo.order(order)
         now++
         check(repo.read().entries.first().let {it.task==task.id && it.done})
         repo.mark(repo.read().entries.first(),false)
+        check(dao.completions(task.id).isEmpty())
         now++
         check(!repo.read().entries.first().done)
         order.forEach {repo.archive(it,true)}
