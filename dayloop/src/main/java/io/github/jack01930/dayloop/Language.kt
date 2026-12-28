@@ -49,6 +49,9 @@ internal class StarterLabels(context: Context) {
         return if (value == en.getString(key) || value == zh.getString(key)) active.getString(key) else value
     }
 
+    fun display(task: Task) = task.copy(title = field(task.id, titles, task.title),
+        detail = field(task.id, details, task.detail))
+
     fun display(raw: Page): Page {
         val categories = raw.groups.map { it.copy(name = field(it.id, groups, it.name)) }
         val names = raw.groups.zip(categories).associate { (source, shown) -> source.name to shown.name }
@@ -57,8 +60,7 @@ internal class StarterLabels(context: Context) {
             detail = field(e.task, details, e.detail),
             category = names[e.category] ?: e.category
         )
-        return raw.copy(groups = categories, tasks = raw.tasks.map {
-            it.copy(title = field(it.id, titles, it.title), detail = field(it.id, details, it.detail))
-        }, entries = raw.entries.map(::entry), timeline = raw.timeline.map(::entry))
+        return raw.copy(groups = categories, tasks = raw.tasks.map { display(it) },
+            entries = raw.entries.map(::entry), timeline = raw.timeline.map(::entry))
     }
 }

@@ -30,10 +30,18 @@ Dayloop uses local time and fills in missed days when you return. Editing a plan
 ## Make the list yours
 
 <table>
-<tr><td width="25%" align="center"><strong>Overview</strong><br><br><a href="docs/images/en-manage.png"><img src="docs/images/en-manage.png" alt="Overview" width="100%"></a></td><td width="25%" align="center"><strong>Reorder</strong><br><br><a href="docs/images/en-tasks.png"><img src="docs/images/en-tasks.png" alt="Reorder" width="100%"></a></td><td width="25%" align="center"><strong>Task schedule</strong><br><br><a href="docs/images/en-edit.png"><img src="docs/images/en-edit.png" alt="Task schedule" width="100%"></a></td><td width="25%" align="center"><strong>Colors & icons</strong><br><br><a href="docs/images/en-category.png"><img src="docs/images/en-category.png" alt="Colors & icons" width="100%"></a></td></tr>
+<tr><td width="25%" align="center"><strong>Overview</strong><br><br><a href="docs/images/en-manage.png"><img src="docs/images/en-manage.png" alt="Overview" width="100%"></a></td><td width="25%" align="center"><strong>Task filters</strong><br><br><a href="docs/images/en-tasks.png"><img src="docs/images/en-tasks.png" alt="Task filters" width="100%"></a></td><td width="25%" align="center"><strong>Edit scope</strong><br><br><a href="docs/images/en-edit.png"><img src="docs/images/en-edit.png" alt="Edit scope" width="100%"></a></td><td width="25%" align="center"><strong>Colors & icons</strong><br><br><a href="docs/images/en-category.png"><img src="docs/images/en-category.png" alt="Colors & icons" width="100%"></a></td></tr>
 </table>
 
-Start with 15 editable examples. Drag a handle to reorder tasks, archive old ones and restore them later. These emulator screenshots use sample check-ins. Open any image for a closer look.
+Under **Manage → Tasks**, choose **Active**, **Upcoming**, **Ended** or **Archive**. Search by name or use **All schedules** to filter by schedule type. Each plan appears once. Gaps between selected dates count as active, and checking off a future task does not end the plan early.
+
+To increase daily reading to 60 minutes starting Friday, open the task, pick Friday as the effective date, choose **This day onward** and edit the name. Choose **Only this day** to change Friday alone. Tasks with a shared completion are edited as a whole. Review affected dates before saving. Undoing a shared completion requires separate confirmation.
+
+- **Remove an occurrence** to skip one date. **End plan** keeps the last scheduled day and stops later occurrences.
+- **Archive** pauses the schedule. Restoring brings back its original dates. Look under **Ended** for records of expired plans.
+- **Delete plan** requires confirmation and is available only before the plan starts if there are no check-ins, notes or attachments.
+
+Start with 15 editable examples. Drag a handle to reorder tasks. These emulator screenshots use sample check-ins. Open any image for a closer look.
 
 Dayloop follows your system language. Chinese displays in Simplified Chinese, with English as the fallback. On Android 13+, choose **System default** in the app language settings to follow the phone, or select a specific language. Built-in labels and unedited examples switch with the interface. Your custom titles, notes, check-ins and attachments stay intact.
 

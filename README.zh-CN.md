@@ -30,10 +30,18 @@
 ## 把清单改成自己的
 
 <table>
-<tr><td width="25%" align="center"><strong>计划概览</strong><br><br><a href="docs/images/zh-manage.png"><img src="docs/images/zh-manage.png" alt="计划概览" width="100%"></a></td><td width="25%" align="center"><strong>拖动排序</strong><br><br><a href="docs/images/zh-tasks.png"><img src="docs/images/zh-tasks.png" alt="拖动排序" width="100%"></a></td><td width="25%" align="center"><strong>执行时间</strong><br><br><a href="docs/images/zh-edit.png"><img src="docs/images/zh-edit.png" alt="执行时间" width="100%"></a></td><td width="25%" align="center"><strong>颜色与图标</strong><br><br><a href="docs/images/zh-category.png"><img src="docs/images/zh-category.png" alt="颜色与图标" width="100%"></a></td></tr>
+<tr><td width="25%" align="center"><strong>计划概览</strong><br><br><a href="docs/images/zh-manage.png"><img src="docs/images/zh-manage.png" alt="计划概览" width="100%"></a></td><td width="25%" align="center"><strong>任务筛选</strong><br><br><a href="docs/images/zh-tasks.png"><img src="docs/images/zh-tasks.png" alt="任务筛选" width="100%"></a></td><td width="25%" align="center"><strong>范围编辑</strong><br><br><a href="docs/images/zh-edit.png"><img src="docs/images/zh-edit.png" alt="范围编辑" width="100%"></a></td><td width="25%" align="center"><strong>颜色与图标</strong><br><br><a href="docs/images/zh-category.png"><img src="docs/images/zh-category.png" alt="颜色与图标" width="100%"></a></td></tr>
 </table>
 
-首次启动提供 15 个可编辑示例。拖动任务右侧的手柄调整顺序，归档后可恢复。截图来自 Android 模拟器，使用虚构的打卡记录。点击任意图片查看原图。
+在「管理 → 任务管理」里，按「进行中」「未开始」「已结束」「已归档」查看计划。还可以搜索任务名称，或点「全部时间」筛选每日重复和自定义时间。每个计划只列一次。离散日期之间的空档仍属进行中，提前打卡也不会让计划提前结束。
+
+例如，想从周五起把每日阅读改成 60 分钟，打开任务，把生效日期选为周五，选「当天及之后」并修改名称。只想改周五这一次就选「仅当天」。共享一次完成记录的任务按整项计划编辑。保存前可检查受影响的日期，撤销共享完成记录需要单独确认。
+
+- **移除一次安排**只跳过选定的执行日。**结束计划**保留最后执行日，次日起停止。
+- **归档**暂停后续安排，恢复时沿用原日期。已过期的任务可在「已结束」查看历史记录。
+- **删除计划**需要确认，仅适用于尚未开始、没有打卡、备注或附件的计划。
+
+首次启动提供 15 个可编辑示例。拖动任务右侧的手柄调整顺序。截图来自 Android 模拟器，使用虚构的打卡记录。点击任意图片查看原图。
 
 界面默认跟随系统语言，中文环境显示简体中文，其他语言环境显示英文。Android 13 及以上可在应用语言设置中选择「系统默认」或指定语言。未改动的示例和分类会随界面切换，自定义标题、备注、打卡记录和附件保持不变。
 

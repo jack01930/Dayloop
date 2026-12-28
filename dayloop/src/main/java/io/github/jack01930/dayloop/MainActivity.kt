@@ -34,25 +34,29 @@ class PlanModel(private val app:Application):AndroidViewModel(app) {
     var savingTask by mutableStateOf(false)
         private set
 
-    suspend fun loadSchedule(id: Long): ScheduleSpec? = withContext(worker) {
+    private fun mediaDays(id: Long) = attachmentDays(app.noBackupFilesDir, id)
+
+    internal suspend fun loadPlan(id: Long): PlanEditor? = withContext(worker) {
         try {
-            repository.scheduleSpec(id)
+            repository.openPlan(id, ::mediaDays)
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             null
         }
     }
 
-    fun submitTask(task: Task, original: ScheduleSpec?, spec: ScheduleSpec, completedDay: Long?, after: () -> Unit) {
+    internal fun submitChange(request: PlanChange, undo: UndoPreview?, after: () -> Unit) =
+        submit(after) { applyPlan(request, undo, ::mediaDays) }
+
+    internal fun submitNew(task: Task, spec: ScheduleSpec, completedDay: Long?, after: () -> Unit) =
+        submit(after) { createScheduled(task, spec, completedDay) }
+
+    private fun submit(after: () -> Unit, work: PlanRepository.() -> Unit) {
         if (savingTask) return
         savingTask = true
-        run(after = after, finished = { savingTask = false }) {
-            if (original == null) createScheduled(task, spec, completedDay)
-            else updateScheduled(task, original, spec) { day, id ->
-                mediaDirectory(app, day, id).listFiles().orEmpty().any { it.extension in listOf("image", "video") }
-            }
-        }
+        run(after, { savingTask = false }, work)
     }
+
     private var editing:Pair<Long,Long>?=null
     fun focus(e:Entry,active:Boolean) {
         val key=e.day to e.task

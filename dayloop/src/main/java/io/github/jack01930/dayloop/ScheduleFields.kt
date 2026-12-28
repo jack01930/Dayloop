@@ -49,7 +49,7 @@ import java.time.format.DateTimeFormatter
     return "$rule · $dates"
 }
 
-@Composable private fun Segments(
+@Composable internal fun Segments(
     labels: List<String>, selected: Int, accent: Color, choose: (Int) -> Unit
 ) {
     Row(Modifier.fillMaxWidth().selectableGroup().background(Mist, RoundedCornerShape(14.dp)).padding(4.dp)) {
@@ -67,7 +67,7 @@ import java.time.format.DateTimeFormatter
     }
 }
 
-@Composable private fun DateField(label: String, value: String, onClick: () -> Unit) {
+@Composable internal fun DateField(label: String, value: String, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick)
         .heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Rounded.CalendarMonth, null, tint = Muted, modifier = Modifier.size(20.dp))
@@ -147,15 +147,24 @@ private enum class DateFieldType { START, END, SINGLE, MULTIPLE, COMPLETION }
         if (!creating) Text(tr(R.string.schedule_history), fontSize = 13.sp, color = Muted)
     }
     field?.let { target ->
-        ScheduleCalendar(draft, target, now, { field = null }) {
+        ScheduleCalendar(draft, target, now, dismiss = { field = null }) {
             if (it != draft) update(it)
             field = null
         }
     }
 }
 
+@Composable internal fun ExecutionDatePicker(
+    editor: PlanEditor, initial: Long, title: Int, dismiss: () -> Unit, select: (Long) -> Unit
+) {
+    ScheduleCalendar(ScheduleDraft(DateMode.SINGLE, initial), DateFieldType.SINGLE, editor.now,
+        title, editor::scheduled, dismiss) { select(it.start) }
+}
+
 @Composable private fun ScheduleCalendar(
-    draft: ScheduleDraft, field: DateFieldType, now: Long, dismiss: () -> Unit, accept: (ScheduleDraft) -> Unit
+    draft: ScheduleDraft, field: DateFieldType, now: Long,
+    heading: Int? = null, selectableDay: (Long) -> Boolean = { true },
+    dismiss: () -> Unit, accept: (ScheduleDraft) -> Unit
 ) {
     val multi = field == DateFieldType.MULTIPLE
     val initial = when (field) {
@@ -178,7 +187,7 @@ private enum class DateFieldType { START, END, SINGLE, MULTIPLE, COMPLETION }
     Dialog(onDismissRequest = dismiss) {
         Surface(shape = RoundedCornerShape(22.dp), color = Color.White) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(14.dp)) {
-                Text(tr(title), Modifier.padding(6.dp), fontWeight = FontWeight.Bold, fontSize = 19.sp)
+                Text(tr(heading ?: title), Modifier.padding(6.dp), fontWeight = FontWeight.Bold, fontSize = 19.sp)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween) {
                     IconButton({ month = first.minusMonths(1).toEpochDay() }) {
@@ -193,7 +202,7 @@ private enum class DateFieldType { START, END, SINGLE, MULTIPLE, COMPLETION }
                     val enabled = when (field) {
                         DateFieldType.END -> day >= draft.start
                         DateFieldType.COMPLETION -> draft.includes(day)
-                        else -> true
+                        else -> selectableDay(day)
                     }
                     val active = day in selected
                     val description = planDate(day)

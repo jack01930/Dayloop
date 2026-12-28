@@ -45,6 +45,31 @@ interface PlanDao {
     @Query("SELECT day FROM TaskDate WHERE task=:task ORDER BY day")
     fun datesForTask(task:Long):List<Long>
     @Upsert fun saveException(exception:TaskException)
+    @Query("SELECT * FROM TaskException WHERE task=:id ORDER BY day")
+    fun exceptionsFor(id: Long): List<TaskException>
+    @Query("SELECT * FROM TaskException WHERE cancelled=1")
+    fun cancellations(): List<TaskException>
+    @Query("SELECT * FROM TaskDate WHERE task IN (SELECT task FROM TaskException WHERE cancelled=1) ORDER BY day")
+    fun datesWithCancellations(): List<TaskDate>
+    @Query("DELETE FROM TaskException WHERE task=:id AND day=:day")
+    fun clearException(id: Long, day: Long)
+    @Upsert fun revise(revision: TaskRevision)
+    @Query("SELECT * FROM TaskRevision WHERE day<=:end ORDER BY day")
+    fun revisions(end: Long): List<TaskRevision>
+    @Query("SELECT * FROM TaskRevision WHERE task=:id ORDER BY day")
+    fun revisionsFor(id: Long): List<TaskRevision>
+    @Query("DELETE FROM TaskRevision WHERE task=:id AND day>=:day")
+    fun clearRevisions(id: Long, day: Long)
+    @Query("SELECT day FROM Entry WHERE task=:id AND (done=1 OR note!='')")
+    fun recordedDays(id: Long): List<Long>
+    @Query("SELECT day FROM Entry WHERE task=:id AND note!=''")
+    fun notedDays(id: Long): List<Long>
+    @Query("SELECT COUNT(*) FROM Entry WHERE task=:id AND visible=1")
+    fun visibleCount(id: Long): Int
+    @Query("DELETE FROM Entry WHERE task=:id AND visible=0 AND done=0 AND note=''")
+    fun deleteEmptyEntries(id: Long)
+    @Query("DELETE FROM Task WHERE id=:id")
+    fun deleteTask(id: Long): Int
     @Query("SELECT * FROM TaskException WHERE day BETWEEN :start AND :end")
     fun exceptions(start:Long,end:Long):List<TaskException>
     @Query("SELECT day FROM TaskException WHERE task=:task AND cancelled=1")
@@ -94,13 +119,13 @@ interface PlanDao {
 }
 
 @Database(entities=[Category::class,Task::class,PlanDay::class,Entry::class,
-    TaskSchedule::class,TaskDate::class,TaskException::class,TaskCompletion::class],
-    version=2,exportSchema=true)
+    TaskSchedule::class,TaskDate::class,TaskException::class,TaskCompletion::class,TaskRevision::class],
+    version=3,autoMigrations=[AutoMigration(from=2,to=3)],exportSchema=true)
 abstract class PlanDb: RoomDatabase() { abstract fun dao():PlanDao }
 
 data class Page(val now:Long, val day:Long, val first:Long, val locked:Boolean, val tasks:List<Task>,
     val groups:List<Category>, val entries:List<Entry>, val marks:List<Mark>, val timeline:List<Entry>,
-    val schedules:Map<Long,TaskSchedule>)
+    val schedules:Map<Long,TaskSchedule>, val statuses:Map<Long,PlanStatus>)
 
 class PlanRepository(private val db:PlanDb, private val text:(Int)->String, private val today:()->Long = {LocalDate.now().toEpochDay()}) {
     private val dao=db.dao()
@@ -199,9 +224,12 @@ class PlanRepository(private val db:PlanDb, private val text:(Int)->String, priv
         val window = if (end > last) PlanWindow(dao, maxOf(start, last + 1), end, tasks, groups) else null
         val entries = if (day > last) checkNotNull(window).entries(day)
             else dao.entries(day).filter { it.visible }
-        Page(now, day, dao.first()!!, now < last, tasks, groups, entries,
+        val schedules = dao.allSchedules().associateBy { it.task }
+        val revisions = dao.revisions(now).associateBy { it.task }
+        val displayed = tasks.map { revisions[it.id]?.applyTo(it) ?: it }
+        Page(now, day, dao.first()!!, now < last, displayed, groups, entries,
             marks(start, end, last, window), archive?.let { dao.timeline(it) }.orEmpty(),
-            dao.allSchedules().associateBy { it.task })
+            schedules, planStatuses(dao, tasks, schedules, now))
     }
 
     private fun change(rebuild: Boolean = false, action: (Long) -> Unit): Unit = transaction(write = true) { now ->
@@ -330,6 +358,76 @@ class PlanRepository(private val db:PlanDb, private val text:(Int)->String, priv
         ScheduleSpec(row.kind, row.startDay, row.endDay, row.completionMode, dates)
     })
 
+    private fun inspectPlan(id: Long, now: Long, media: (Long) -> Set<Long>): PlanEditor {
+        val task = requireNotNull(dao.task(id)) { text(R.string.plan_changed) }
+        val spec = scheduleSpec(id)
+        val undo = dao.shared(id)?.let { preview(spec.forTask(id), it) }
+        val protected = dao.notedDays(id).toSet() + media(id)
+        val records = protected + dao.recordedDays(id).filterNot { undo?.affects(it) == true }
+        return PlanEditor(task, spec, now, dao.exceptionsFor(id), dao.revisionsFor(id),
+            dao.completions(id), records, dao.visibleCount(id) > 0, undo)
+    }
+
+    internal fun openPlan(id: Long, media: (Long) -> Set<Long>) =
+        transaction { now -> inspectPlan(id, now, media) }
+
+    // Recheck the entire preview before writing. A shared undo is a separate user
+    // decision, but both writes must succeed or roll back together.
+    internal fun applyPlan(
+        request: PlanChange, confirmedUndo: UndoPreview? = null, media: (Long) -> Set<Long>
+    ) = change(rebuild = true) { now ->
+        val old = request.editor
+        val id = old.task.id
+        val day = request.day
+        require(inspectPlan(id, now, media) == old && request.valid) { text(R.string.plan_changed) }
+        require(request.conflicts.isEmpty()) { text(R.string.plan_has_records) }
+        require(request.undo == confirmedUndo) { text(R.string.plan_changed) }
+        if (confirmedUndo != null) updateShared(old.spec.forTask(id),
+            confirmedUndo.source.day, false, now)
+        request.keepSingle?.let { completion ->
+            dao.record(completion.copy(shared = false))
+            dao.edit(old.task.copy(carry = false))
+        }
+        when (request.action) {
+            PlanAction.DELETE -> {
+                dao.deleteEmptyEntries(id)
+                check(dao.deleteTask(id) == 1)
+            }
+            PlanAction.REMOVE -> dao.saveException(TaskException(id, day, cancelled = true))
+            PlanAction.END -> writeSchedule(dao.task(id)!!, old.spec, request.spec, now)
+            PlanAction.SAVE -> {
+                val current = dao.task(id)!!
+                val item = request.updated.copy(title = request.updated.title.trim(), detail = request.updated.detail.trim())
+                if (request.scope == EditScope.DAY) {
+                    dao.saveException(TaskException(id, day, false, item.title, item.detail, item.category, item.icon))
+                } else {
+                    val from = if (request.scope == EditScope.FROM) day else now
+                    var base = current
+                    if (request.contentChanged) {
+                        dao.clearRevisions(id, from)
+                        dao.clearException(id, day)
+                        val revision = TaskRevision(id, from, item.title, item.detail, item.category, item.icon)
+                        if (from <= now || from <= old.spec.startDay) {
+                            dao.clearRevisions(id, Long.MIN_VALUE)
+                            base = revision.applyTo(current)
+                        } else dao.revise(revision)
+                    }
+                    writeSchedule(base.copy(daily = request.spec.kind == ScheduleKind.DAILY), old.spec, request.spec, now)
+                }
+            }
+        }
+    }
+
+    private fun writeSchedule(task: Task, original: ScheduleSpec, spec: ScheduleSpec, now: Long) {
+        if (spec != original) {
+            dao.saveSchedule(spec.forTask(task.id))
+            dao.clearDates(task.id)
+            if (spec.dates.isNotEmpty()) dao.addDates(spec.dates.map { TaskDate(task.id, it) })
+            fillDates(task, spec, now - 1, ScheduleResolver(original.forTask(task.id), original.dates, emptyMap()))
+        }
+        dao.edit(task)
+    }
+
     /** Edit the plan without rewriting earlier snapshots or dropping saved check-ins. */
     fun updateScheduled(
         task: Task, original: ScheduleSpec, spec: ScheduleSpec,
@@ -354,12 +452,8 @@ class PlanRepository(private val db:PlanDb, private val text:(Int)->String, priv
             require(records.all { resolver.includes(it.day) && it.shared == shared }) {
                 text(R.string.plan_has_records)
             }
-            dao.saveSchedule(schedule)
-            dao.clearDates(task.id)
-            if (spec.dates.isNotEmpty()) dao.addDates(spec.dates.map { TaskDate(task.id, it) })
-            fillDates(updated, spec, now - 1, ScheduleResolver(original.forTask(task.id), original.dates, emptyMap()))
         }
-        dao.edit(updated)
+        writeSchedule(updated, original, spec, now)
     }
 
     fun save(t:Task) = change(true) { now ->

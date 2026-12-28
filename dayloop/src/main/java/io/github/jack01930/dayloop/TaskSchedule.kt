@@ -38,6 +38,20 @@ data class TaskSchedule(
 )
 data class TaskDate(val task: Long, val day: Long)
 
+// A change from a given day forward takes one row even for an unbounded schedule.
+@Entity(
+    primaryKeys = ["task", "day"], indices = [Index("category")],
+    foreignKeys = [
+        ForeignKey(entity = TaskSchedule::class, parentColumns = ["task"], childColumns = ["task"],
+            onDelete = ForeignKey.CASCADE),
+        ForeignKey(entity = Category::class, parentColumns = ["id"], childColumns = ["category"])
+    ]
+)
+data class TaskRevision(val task: Long, val day: Long, val title: String, val detail: String,
+    val category: Long, val icon: Int) {
+    fun applyTo(base: Task) = base.copy(title = title, detail = detail, category = category, icon = icon)
+}
+
 // Null override fields inherit the plan's values.
 @Entity(
     primaryKeys = ["task", "day"], indices = [Index("day"), Index("category")],

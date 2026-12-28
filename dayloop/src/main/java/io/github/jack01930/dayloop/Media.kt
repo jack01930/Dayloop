@@ -76,6 +76,17 @@ class MediaModel : ViewModel() {
 internal fun mediaDirectory(context: android.content.Context, day: Long, task: Long) =
     File(context.noBackupFilesDir, "media/$day/$task")
 
+// Include pending imports. An unreadable directory must not be treated as empty.
+internal fun attachmentDays(root: File, task: Long): Set<Long> {
+    val media = File(root, "media")
+    if (!media.exists()) return emptySet()
+    return checkNotNull(media.listFiles()).mapNotNullTo(mutableSetOf()) { folder ->
+        val day = folder.name.toLongOrNull() ?: return@mapNotNullTo null
+        val dir = File(folder, task.toString())
+        day.takeIf { dir.exists() && checkNotNull(dir.list()).isNotEmpty() }
+    }
+}
+
 @Composable fun AttachmentRow(e:Entry,locked:Boolean) {
     val context=LocalContext.current
     val model=LocalMedia.current

@@ -9,8 +9,8 @@ import java.time.LocalDate
 import java.util.UUID
 
 // Build a disk database from the released Room schema, not the current entities.
-private fun SQLiteDatabase.createV1(test: Context) {
-    val schema = test.assets.open("io.github.jack01930.dayloop.PlanDb/1.json")
+internal fun SQLiteDatabase.createSchema(test: Context, source: Int) {
+    val schema = test.assets.open("io.github.jack01930.dayloop.PlanDb/$source.json")
         .bufferedReader().use { JSONObject(it.readText()).getJSONObject("database") }
     val tables = schema.getJSONArray("entities")
     for (i in 0 until tables.length()) {
@@ -25,7 +25,7 @@ private fun SQLiteDatabase.createV1(test: Context) {
     val setup = schema.getJSONArray("setupQueries")
     for (i in 0 until setup.length()) execSQL(setup.getString(i))
     version = schema.getInt("version")
-    check(version == 1)
+    check(version == source)
 }
 
 private fun SQLiteDatabase.seedV1(first: Long) {
@@ -74,7 +74,7 @@ internal fun verifyMigration(test: Context, app: Context) {
             file.writeText("attachment$suffix")
         }
         app.openOrCreateDatabase(name, Context.MODE_PRIVATE, null).use { old ->
-            old.createV1(test)
+            old.createSchema(test, 1)
             old.seedV1(first)
         }
         var now = first + 2
@@ -107,7 +107,7 @@ internal fun verifyMigration(test: Context, app: Context) {
             val dir = File(app.noBackupFilesDir, "media/${original.day}/${original.task}")
             files.forEach { check(File(dir, it.name).readText() == "attachment.${it.extension}") }
             val sql = db.openHelper.writableDatabase
-            check(sql.version == 2)
+            check(sql.version == 3)
             sql.query("PRAGMA foreign_key_check").use { check(!it.moveToFirst()) }
             repo.archive(64, false)
             check(repo.read().entries.single { it.task == 64L }.let { it.done && it.note == "归档备注" })

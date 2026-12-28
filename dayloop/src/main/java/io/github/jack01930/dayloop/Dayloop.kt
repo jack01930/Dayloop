@@ -53,6 +53,7 @@ import androidx.compose.ui.platform.LocalFocusManager
     val focus=LocalFocusManager.current
     val todayList=rememberLazyListState()
     val historyList=rememberLazyListState()
+    val lists=androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     fun select(i:Int,day:Long?=null) {
         focus.clearFocus()
         tab=i;screen="";parent=""
@@ -105,7 +106,7 @@ import androidx.compose.ui.platform.LocalFocusManager
                 }
             }
         } else key(screen,id) {
-            val modifier=if(screen in listOf("tasks","task","newCustom")) base else base.verticalScroll(rememberScrollState())
+            val modifier=if(screen in listOf("tasks","archive","task","newCustom")) base else base.verticalScroll(rememberScrollState())
             Column(modifier.padding(vertical=6.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
                 when(screen) {
                     "" -> {
@@ -115,9 +116,11 @@ import androidx.compose.ui.platform.LocalFocusManager
                         }
                         Dashboard(p,::go)
                     }
-                    "tasks" -> {
+                    "tasks","archive" -> {
                         Heading(tr(R.string.tasks),::back)
-                        TaskList(p,vm,::go)
+                        lists.SaveableStateProvider(screen) {
+                            TaskList(p,vm,screen=="archive",::go) { confirm=it }
+                        }
                     }
                     "task","newCustom" -> TaskForm(p,id,vm,screen!="newCustom",::back) {confirm=it}
                     "groups" -> {
@@ -126,25 +129,14 @@ import androidx.compose.ui.platform.LocalFocusManager
                         OutlinedButton({go("group",0)},Modifier.fillMaxWidth()) { Text(tr(R.string.add_group)) }
                     }
                     "group" -> GroupForm(p,id,vm,::back)
-                    "archive" -> {
-                        Heading(tr(R.string.archived),::back)
-                        val archived=p.tasks.filter {it.archived}
-                        if(archived.isEmpty()) Text(tr(R.string.no_archived),Modifier.padding(12.dp),color=Muted)
-                        archived.forEach {t ->
-                            CardBox {
-                                Row(verticalAlignment=Alignment.CenterVertically) {
-                                    Badge(p.groups.first {it.id==t.category}.color,t.icon)
-                                    Column(Modifier.weight(1f).padding(start=12.dp).clickable {go("timeline",t.id)}) {
-                                        Text(t.title,fontWeight=FontWeight.Bold)
-                                        Text(tr(R.string.records),fontSize=13.sp,color=Muted)
-                                    }
-                                    TextButton({confirm=t}) {Text(tr(R.string.restore))}
-                                }
-                            }
-                        }
-                    }
                     "timeline" -> {
                         Heading(tr(R.string.past_records),::back)
+                        p.tasks.find { it.id == id }?.let { task ->
+                            CardBox {
+                                Text(task.title, fontWeight = FontWeight.Bold)
+                                p.schedules[id]?.let { Text(scheduleSummary(it), color = Muted) }
+                            }
+                        }
                         p.timeline.filter {it.task==id}.forEach {e ->
                             CardBox {
                                 Text(LocalDate.ofEpochDay(e.day).toString()+"  ·  "+if(e.done) tr(R.string.done) else tr(R.string.undone),color=Muted)
@@ -173,7 +165,7 @@ import androidx.compose.ui.platform.LocalFocusManager
                 Text(if(restore) tr(R.string.restore_detail,task.title) else tr(R.string.archive_detail,task.title))
                 Button({
                     confirm=null
-                    vm.run({if(!restore) back()}) {archive(task.id,!restore)}
+                    vm.run({if(!restore && screen=="task") back()}) {archive(task.id,!restore)}
                 },Modifier.fillMaxWidth().height(48.dp),shape=rounded) {Text(if(restore) tr(R.string.confirm_restore) else tr(R.string.confirm_archive))}
                 FilledTonalButton({confirm=null},Modifier.fillMaxWidth().height(48.dp),shape=rounded,
                     colors=ButtonDefaults.filledTonalButtonColors(containerColor=Color(0xFFF1EAFF),contentColor=Color(0xFF6D3EB9))) {

@@ -12,6 +12,7 @@ internal class PlanWindow(
     private val plans: List<Pair<Task, ScheduleResolver>>
     private val shared: Map<Long, TaskCompletion>
     private val individual: Map<Long, Map<Long, TaskCompletion>>
+    private val revisions = dao.revisions(end).groupBy { it.task }
 
     init {
         val schedules = dao.schedules(start, end).associateBy { it.task }
@@ -30,7 +31,8 @@ internal class PlanWindow(
     }
 
     fun entries(day: Long): List<Entry> = plans.mapNotNull { (task, resolver) ->
-        val item = resolver.occurrence(task, day) ?: return@mapNotNull null
+        val base = revisions[task.id]?.lastOrNull { it.day <= day }?.applyTo(task) ?: task
+        val item = resolver.occurrence(base, day) ?: return@mapNotNull null
         val schedule = resolver.schedule
         val category = categories.getValue(item.category)
         val source = if (schedule.completionMode == CompletionMode.ONCE) shared[item.id]
