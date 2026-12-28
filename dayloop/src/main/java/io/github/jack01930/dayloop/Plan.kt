@@ -30,6 +30,18 @@ interface PlanDao {
     @Query("SELECT * FROM Entry WHERE task=:id ORDER BY day DESC") fun timeline(id:Long):List<Entry>
     @Insert fun add(c:Category):Long
     @Insert fun add(t:Task):Long
+    @Upsert fun saveSchedule(schedule:TaskSchedule)
+    @Query("SELECT * FROM TaskSchedule WHERE task=:task")
+    fun schedule(task:Long):TaskSchedule?
+    @Upsert fun record(completion:TaskCompletion)
+    @Query("SELECT * FROM TaskCompletion WHERE task=:task ORDER BY day")
+    fun completions(task:Long):List<TaskCompletion>
+    @Query("SELECT completedAtMillis FROM TaskCompletion WHERE task=:task AND day=:day")
+    fun completionTime(task:Long,day:Long):Long?
+    @Query("DELETE FROM TaskCompletion WHERE task=:task AND day=:day AND shared=0")
+    fun clearDay(task:Long,day:Long)
+    @Query("DELETE FROM TaskCompletion WHERE task=:task AND shared=1")
+    fun clearShared(task:Long)
     @Insert fun add(d:PlanDay)
     @Update fun edit(t:Task)
     @Update fun edit(c:Category)
@@ -40,7 +52,9 @@ interface PlanDao {
     fun note(day:Long, task:Long, note:String):Int
 }
 
-@Database(entities=[Category::class,Task::class,PlanDay::class,Entry::class],version=1,exportSchema=true)
+@Database(entities=[Category::class,Task::class,PlanDay::class,Entry::class,
+    TaskSchedule::class,TaskDate::class,TaskException::class,TaskCompletion::class],
+    version=2,exportSchema=true)
 abstract class PlanDb: RoomDatabase() { abstract fun dao():PlanDao }
 
 data class Page(val now:Long, val day:Long, val first:Long, val locked:Boolean, val tasks:List<Task>,
@@ -49,13 +63,19 @@ data class Page(val now:Long, val day:Long, val first:Long, val locked:Boolean, 
 class PlanRepository(private val db:PlanDb, private val text:(Int)->String, private val today:()->Long = {LocalDate.now().toEpochDay()}) {
     private val dao=db.dao()
 
-    private fun seed() {
+    // Until the date picker is available, the existing form creates open-ended plans.
+    private fun addTask(task:Task,day:Long) {
+        val id=dao.add(task)
+        dao.saveSchedule(TaskSchedule.legacy(id,task.daily,day))
+    }
+
+    private fun seed(day:Long) {
         val groups=listOf(text(R.string.group_0),text(R.string.group_1),text(R.string.group_2),text(R.string.group_3)).mapIndexed { i,n ->
             dao.add(Category(name=n,color=i,icon=i))
         }
         var rank=0
         fun plan(group:Int,icon:Int,title:String,detail:String,daily:Boolean=true) {
-            dao.add(Task(title=title,detail=detail,category=groups[group],icon=icon,daily=daily,rank=rank++))
+            addTask(Task(title=title,detail=detail,category=groups[group],icon=icon,daily=daily,rank=rank++),day)
         }
         plan(0,0,text(R.string.task_0),text(R.string.detail_0))
         plan(1,17,text(R.string.task_1),text(R.string.detail_1))
@@ -89,7 +109,7 @@ class PlanRepository(private val db:PlanDb, private val text:(Int)->String, priv
 
     private fun advance(now:Long) {
         val last=dao.latest()
-        if(last==null) seed()
+        if(last==null) seed(now)
         for(d in (last?.plus(1) ?: now)..now) {
             dao.add(PlanDay(d))
             snapshot(d)
@@ -118,9 +138,13 @@ class PlanRepository(private val db:PlanDb, private val text:(Int)->String, priv
     fun mark(e:Entry,history:Boolean) = change { now ->
         require(e.day==now || (history && e.day<now)) { text(R.string.expired) }
         check(dao.check(e.day,e.task,!e.done)==1)
-        if(e.day==now) {
-            val t=dao.task(e.task)!!
-            if(!t.daily) dao.edit(t.copy(carry=!e.done))
+        // A correction to a past goal in the v1 UI changes that snapshot only.
+        if(e.daily || e.day==now) {
+            if(!e.daily) {
+                dao.edit(dao.task(e.task)!!.copy(carry=!e.done))
+                dao.clearShared(e.task)
+            } else if(e.done) dao.clearDay(e.task,e.day)
+            if(!e.done) dao.record(TaskCompletion(e.task,e.day,!e.daily,System.currentTimeMillis()))
         }
     }
     fun note(e:Entry,value:String) = change { check(dao.note(e.day,e.task,value)==1) }
@@ -131,10 +155,17 @@ class PlanRepository(private val db:PlanDb, private val text:(Int)->String, priv
         val task=t.copy(title=t.title.trim(),detail=t.detail.trim())
         if(current==null) {
             require(t.id==0L)
-            dao.add(task.copy(rank=dao.tasks().size,carry=false))
+            addTask(task.copy(rank=dao.tasks().size,carry=false),now)
         } else {
             val done=dao.entries(now).first { it.task==t.id }.done
             dao.edit(task.copy(rank=current.rank,carry=!t.daily && done,archived=current.archived))
+            if(current.daily!=task.daily) {
+                dao.saveSchedule(TaskSchedule.legacy(task.id,task.daily,now))
+                val completedAt=dao.completionTime(task.id,now)
+                dao.clearShared(task.id)
+                dao.clearDay(task.id,now)
+                if(done) dao.record(TaskCompletion(task.id,now,!task.daily,completedAt))
+            }
         }
     }
     fun save(c:Category) = change(true) {
