@@ -64,11 +64,11 @@ val rounded=RoundedCornerShape(16.dp)
     }
 }
 @Composable fun Rings(p:Page) {
-    val daily=p.entries.filter { it.daily }
-    val stages=p.entries.filterNot { it.daily }
-    fun ratio(rows:List<Entry>)=rows.count { it.done }.toFloat()/rows.size.coerceAtLeast(1)
-    val a by animateFloatAsState(ratio(daily),tween(380),label="habits")
-    val b by animateFloatAsState(ratio(stages),tween(380),label="goals")
+    val progress=remember(p.entries) { ProgressCalculator.forDay(p.entries.map { it.mark() }) }
+    val daily=progress.daily
+    val stages=progress.custom
+    val a by animateFloatAsState(daily.ratio,tween(380),label="habits")
+    val b by animateFloatAsState(stages.ratio,tween(380),label="goals")
     Row(Modifier.fillMaxWidth().padding(vertical=9.dp),verticalAlignment=Alignment.CenterVertically,
         horizontalArrangement=Arrangement.SpaceEvenly) {
         val screen = androidx.compose.ui.platform.LocalConfiguration.current
@@ -89,8 +89,8 @@ val rounded=RoundedCornerShape(16.dp)
                 // Fit both labels and up to 100% inside the inner ring.
                 val unit=with(LocalDensity.current) { (maxWidth/6.6f).toSp() }
                 Column(horizontalAlignment=Alignment.CenterHorizontally) {
-                    RingValue(tr(R.string.daily),daily.isEmpty(),a,Color(0xFFC63535),unit)
-                    RingValue(tr(R.string.goal),stages.isEmpty(),b,Color(0xFF7241C9),unit)
+                    RingValue(tr(R.string.daily),daily.total==0,a,Color(0xFFC63535),unit)
+                    RingValue(tr(R.string.goal),stages.total==0,b,Color(0xFF7241C9),unit)
                 }
             }
         }
@@ -99,7 +99,7 @@ val rounded=RoundedCornerShape(16.dp)
                 Row(verticalAlignment=Alignment.CenterVertically) {
                     Box(Modifier.size(15.dp).background(if(i==0) Coral else Purple,CircleShape))
                     Text(if(i==0) tr(R.string.habits) else tr(R.string.goals),Modifier.padding(horizontal=6.dp),fontSize=15.sp)
-                    Text(if(rows.isEmpty()) "—" else "${rows.count { it.done }}/${rows.size}",fontWeight=FontWeight.Bold)
+                    Text(if(rows.total==0) "—" else "${rows.done}/${rows.total}",fontWeight=FontWeight.Bold)
                 }
             }
         }

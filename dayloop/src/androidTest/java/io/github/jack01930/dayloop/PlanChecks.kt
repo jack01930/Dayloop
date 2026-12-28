@@ -12,9 +12,10 @@ class PlanChecks : Instrumentation() {
         val output=Bundle()
         try {
             verifyMigration(context,targetContext)
+            verifyScheduling(targetContext)
             val db=Room.inMemoryDatabaseBuilder(targetContext,PlanDb::class.java).build()
             try { verify(db) } finally { db.close() }
-            output.putString("stream","PASS Dayloop Room v1 to v2 migration, fresh install and calendar checks")
+            output.putString("stream","PASS Dayloop migration, scheduling, completion, progress and calendar checks")
             finish(Activity.RESULT_OK,output)
         } catch(e:Throwable) {
             output.putString("stream",e.stackTraceToString())
