@@ -23,12 +23,14 @@ import androidx.compose.ui.unit.*
 import java.time.*
 import kotlin.math.roundToInt
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.ui.platform.LocalFocusManager
 
 @Composable fun Dayloop(vm:PlanModel) {
     MaterialTheme(colorScheme=lightColorScheme(primary=Color(0xFFE24749),secondary=Purple,background=Paper,
         onBackground=Ink,onSurface=Ink,surface=Color.White,secondaryContainer=Pink,onSecondaryContainer=Ink)) {
         val p by vm.page.collectAsState()
+        ReportDrawnWhen { p != null }
         Surface(Modifier.fillMaxSize(),color=Paper) {
             val context=androidx.compose.ui.platform.LocalContext.current
             val labels=remember(context) { StarterLabels(context) }

@@ -3,11 +3,17 @@ package io.github.jack01930.dayloop
 import android.app.Application
 import android.content.*
 import android.os.Bundle
+import android.view.Gravity
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.widget.FrameLayout
+import android.widget.ProgressBar
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.*
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -138,9 +144,14 @@ class PlanModel(private val app:Application, private val savedState: SavedStateH
         }
     }
 
-    init {
-        val restored = quick
-        if (restored == null) refresh() else {
+    private var restoredDraft = quick
+    private val initialRead = CompletableDeferred<Unit>()
+    internal suspend fun awaitInitialRead() = initialRead.await()
+
+    fun refresh() {
+        val restored = restoredDraft
+        restoredDraft = null
+        if (restored == null) run { } else {
             var persisted = false
             run(after = { if (persisted) finishQuick(restored) }) {
                 persisted = createdTask(restored.requestId) != null
@@ -157,7 +168,6 @@ class PlanModel(private val app:Application, private val savedState: SavedStateH
         savedState["archivedId"]=archive
         refresh()
     }
-    fun refresh() = run { }
     fun run(after:()->Unit={}, finished:()->Unit={}, work:PlanRepository.()->Unit) {
         val date=selected ?: editing?.first
         val archive=archivedId
@@ -177,6 +187,8 @@ class PlanModel(private val app:Application, private val savedState: SavedStateH
                         { run(after) {} }
                     } else { { run(after,finished,work) } }
                 } else after()
+                // The initial UI must also appear on failure so the user can retry.
+                initialRead.complete(Unit)
             }
         }
     }
@@ -187,11 +199,38 @@ class MainActivity:ComponentActivity() {
     private val media by viewModels<MediaModel>()
     private val rotationPolicy by lazy { PhoneRotation(this) }
     private var midnight:Job?=null
+    private var startedLoading = false
     private val clockChange=object:BroadcastReceiver() {
         override fun onReceive(context:Context,intent:Intent) { watchClock() }
     }
     override fun onCreate(savedInstanceState:Bundle?) {
         super.onCreate(savedInstanceState)
+        // Let Android attach a focusable window before the first Compose traversal.
+        val loading = FrameLayout(this).apply {
+            setBackgroundColor(0xFFFFF8F7.toInt())
+            addView(ProgressBar(context), FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.CENTER))
+        }
+        setContentView(loading)
+    }
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) scheduleContent()
+    }
+    private fun scheduleContent() {
+        if (startedLoading) return
+        // Finish dispatching focus and any queued key before attaching Compose.
+        window.decorView.postOnAnimation {
+            if (!startedLoading && !isFinishing && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                startedLoading = true
+                startMonitoring()
+                lifecycleScope.launch {
+                    model.awaitInitialRead()
+                    if (!isFinishing) showContent()
+                }
+            }
+        }
+    }
+    private fun showContent() {
         enableEdgeToEdge(statusBarStyle=androidx.activity.SystemBarStyle.light(0,0),
             navigationBarStyle=androidx.activity.SystemBarStyle.light(0,0))
         setContent {
@@ -219,6 +258,10 @@ class MainActivity:ComponentActivity() {
     }
     override fun onStart() {
         super.onStart()
+        if (startedLoading) startMonitoring()
+        else if (isInMultiWindowMode || hasWindowFocus()) scheduleContent()
+    }
+    private fun startMonitoring() {
         rotationPolicy.start()
         registerReceiver(clockChange,IntentFilter().apply {
             addAction(Intent.ACTION_TIME_CHANGED)
@@ -228,9 +271,11 @@ class MainActivity:ComponentActivity() {
         watchClock()
     }
     override fun onStop() {
-        rotationPolicy.stop()
-        midnight?.cancel()
-        unregisterReceiver(clockChange)
+        if (startedLoading) {
+            rotationPolicy.stop()
+            midnight?.cancel()
+            unregisterReceiver(clockChange)
+        }
         super.onStop()
     }
 }
