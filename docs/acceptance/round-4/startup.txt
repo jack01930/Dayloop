@@ -1,0 +1,137 @@
+Android 12 API 31 | Emulator event excerpts, device time, truncated lines. See round 4 in task-planning.zh-CN.md for conditions and build IDs.
+
+[prior1]
+12-28 17:13:29.182   558   590 I am_proc_start: [0,4178,10105,io.github.jack01930.dayloop.dev,pre-top-activity,{io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity}
+12-28 17:13:29.647  4178  4178 I wm_on_create_called: [112875365,io.github.jack01930.dayloop.MainActivity,performCreate]
+12-28 17:13:30.038   558   578 I wm_activity_launch_time: [0,112875365,io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity,890]
+12-28 17:13:30.044   558   659 I input_focus: [Focus entering 100d07a io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity (server),reason=Window became focusable. P
+
+[prior2]
+12-28 17:13:51.590   558   590 I am_proc_start: [0,4488,10105,io.github.jack01930.dayloop.dev,pre-top-activity,{io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity}
+12-28 17:13:52.027  4488  4488 I wm_on_create_called: [65596341,io.github.jack01930.dayloop.MainActivity,performCreate]
+12-28 17:13:52.448   558   578 I wm_activity_launch_time: [0,65596341,io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity,870]
+12-28 17:13:52.459   558   659 I input_focus: [Focus entering 7a20f3d io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity (server),reason=Window became focusable. P
+
+[prior3]
+12-28 17:14:14.132   558   590 I am_proc_start: [0,4802,10105,io.github.jack01930.dayloop.dev,pre-top-activity,{io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity}
+12-28 17:14:15.077  4802  4802 I wm_on_create_called: [185178020,io.github.jack01930.dayloop.MainActivity,performCreate]
+12-28 17:14:15.147   558   659 W InputDispatcher: Waiting because no window has focus but ActivityRecord{b0997a4 u0 io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActiv
+12-28 17:14:15.458   558   578 I wm_activity_launch_time: [0,185178020,io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity,1342]
+12-28 17:14:15.458   558   659 I input_focus: [Focus entering bc78ee5 io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity (server),reason=Window became focusable. P
+
+[fixed1]
+12-28 17:13:40.293   558   590 I am_proc_start: [0,4333,10105,io.github.jack01930.dayloop.dev,pre-top-activity,{io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity}
+12-28 17:13:40.798  4333  4333 I wm_on_create_called: [259756070,io.github.jack01930.dayloop.MainActivity,performCreate]
+12-28 17:13:41.053   558   578 I wm_activity_launch_time: [0,259756070,io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity,777]
+12-28 17:13:41.058   558   659 I input_focus: [Focus entering 93d5ba1 io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity (server),reason=Window became focusable. P
+12-28 17:13:41.569   558   578 I ActivityTaskManager: Fully drawn io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity: +1s294ms
+
+[fixed2]
+12-28 17:14:02.721   558   590 I am_proc_start: [0,4644,10105,io.github.jack01930.dayloop.dev,pre-top-activity,{io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity}
+12-28 17:14:03.556  4644  4644 I wm_on_create_called: [4729217,io.github.jack01930.dayloop.MainActivity,performCreate]
+12-28 17:14:03.746   558   659 W InputDispatcher: Waiting because no window has focus but ActivityRecord{482981 u0 io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivi
+12-28 17:14:03.801   558   578 I wm_activity_launch_time: [0,4729217,io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity,1090]
+12-28 17:14:03.808   558   659 I input_focus: [Focus entering 7818a2 io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity (server),reason=Window became focusable. Pr
+12-28 17:14:04.258   558   578 I ActivityTaskManager: Fully drawn io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity: +1s548ms
+
+[fixed3]
+12-28 17:14:26.899   558   590 I am_proc_start: [0,4962,10105,io.github.jack01930.dayloop.dev,pre-top-activity,{io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity}
+12-28 17:14:27.375  4962  4962 I wm_on_create_called: [161741447,io.github.jack01930.dayloop.MainActivity,performCreate]
+12-28 17:14:27.654   558   578 I wm_activity_launch_time: [0,161741447,io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity,770]
+12-28 17:14:27.658   558   659 I input_focus: [Focus entering 4dccc66 io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity (server),reason=Window became focusable. P
+12-28 17:14:28.173   558   578 I ActivityTaskManager: Fully drawn io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity: +1s289ms
+
+[portrait4]
+12-28 17:14:40.201   558   590 I am_proc_start: [0,5085,10105,io.github.jack01930.dayloop.dev,pre-top-activity,{io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity}
+12-28 17:14:40.600  5085  5085 I wm_on_create_called: [98870980,io.github.jack01930.dayloop.MainActivity,performCreate]
+12-28 17:14:40.831   558   578 I wm_activity_launch_time: [0,98870980,io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity,641]
+12-28 17:14:40.842   558   659 I input_focus: [Focus entering ca1eab6 io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity (server),reason=Window became focusable. P
+12-28 17:14:41.484   558   578 I ActivityTaskManager: Fully drawn io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity: +1s296ms
+
+[fast4]
+12-28 17:14:52.988   558   590 I am_proc_start: [0,5230,10105,io.github.jack01930.dayloop.dev,pre-top-activity,{io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity}
+12-28 17:14:53.103   558   659 W InputDispatcher: Waiting because no window has focus but ActivityRecord{74df5cc u0 io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActiv
+12-28 17:14:53.442  5230  5230 I wm_on_create_called: [122549708,io.github.jack01930.dayloop.MainActivity,performCreate]
+12-28 17:14:53.681   558   578 I wm_activity_launch_time: [0,122549708,io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity,705]
+12-28 17:14:53.691   558   659 I input_focus: [Focus entering 6615ed4 io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity (server),reason=Window became focusable. P
+12-28 17:14:54.151   558   578 I ActivityTaskManager: Fully drawn io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity: +1s175ms
+
+[stress1]
+12-28 17:13:25.701   570   622 I am_proc_start: [0,2899,10105,io.github.jack01930.dayloop.dev,pre-top-activity,{io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity}
+12-28 17:13:28.635  2899  2899 I wm_on_create_called: [108098467,io.github.jack01930.dayloop.MainActivity,performCreate]
+12-28 17:13:31.040   570   685 I input_focus: [Focus entering da5b99 io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity (server),reason=Window became focusable. Pr
+12-28 17:13:36.693   570   610 I ActivityTaskManager: Fully drawn io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity: +12s407ms
+
+[stress2]
+12-28 17:14:06.242   570   622 I am_proc_start: [0,3047,10105,io.github.jack01930.dayloop.dev,pre-top-activity,{io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity}
+12-28 17:14:07.263   570   685 W InputDispatcher: Waiting because no window has focus but ActivityRecord{3760975 u0 io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActiv
+12-28 17:14:10.695  3047  3047 I wm_on_create_called: [58067317,io.github.jack01930.dayloop.MainActivity,performCreate]
+12-28 17:14:12.284   570   685 E InputDispatcher: Dropping KEY event because there is no focused window
+12-28 17:14:13.784   570   685 W InputDispatcher: Waiting because no window has focus but ActivityRecord{3760975 u0 io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActiv
+12-28 17:14:14.146   570  3083 I am_anr  : [0,3047,io.github.jack01930.dayloop.dev,547896902,Input dispatching timed out (Application does not have a focused window)]
+12-28 17:14:14.835   570   685 I input_focus: [Focus entering 1d9090f io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity (server),reason=Window became focusable. P
+12-28 17:14:26.003   570   610 I ActivityTaskManager: Fully drawn io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity: +18s559ms
+
+[stress3]
+12-28 17:14:56.571   570   622 I am_proc_start: [0,3210,10105,io.github.jack01930.dayloop.dev,pre-top-activity,{io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity}
+12-28 17:15:00.896  3210  3210 I wm_on_create_called: [128903130,io.github.jack01930.dayloop.MainActivity,performCreate]
+12-28 17:15:03.995   570   685 W InputDispatcher: Waiting because no window has focus but ActivityRecord{7aee7da u0 io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActiv
+12-28 17:15:04.579   570   685 I input_focus: [Focus entering 933dd8f io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity (server),reason=Window became focusable. P
+12-28 17:15:10.519   570   610 I ActivityTaskManager: Fully drawn io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity: +14s557ms
+
+[optimized1]
+12-28 17:17:19.905   558   590 I am_proc_start: [0,5409,10107,io.github.jack01930.dayloop.r4qa,pre-top-activity,{io.github.jack01930.dayloop.r4qa/io.github.jack01930.dayloop.MainActivit
+12-28 17:17:20.009  5409  5409 I wm_on_create_called: [67571983,io.github.jack01930.dayloop.MainActivity,performCreate]
+12-28 17:17:20.298   558   578 I wm_activity_launch_time: [0,67571983,io.github.jack01930.dayloop.r4qa/io.github.jack01930.dayloop.MainActivity,415]
+12-28 17:17:20.311   558   659 I input_focus: [Focus entering ec242ef io.github.jack01930.dayloop.r4qa/io.github.jack01930.dayloop.MainActivity (server),reason=Window became focusable.
+12-28 17:17:20.519   558   578 I ActivityTaskManager: Fully drawn io.github.jack01930.dayloop.r4qa/io.github.jack01930.dayloop.MainActivity: +639ms
+
+[optimized2]
+12-28 17:17:34.284   558   590 I am_proc_start: [0,5562,10107,io.github.jack01930.dayloop.r4qa,pre-top-activity,{io.github.jack01930.dayloop.r4qa/io.github.jack01930.dayloop.MainActivit
+12-28 17:17:34.381  5562  5562 I wm_on_create_called: [4842924,io.github.jack01930.dayloop.MainActivity,performCreate]
+12-28 17:17:34.609   558   578 I wm_activity_launch_time: [0,4842924,io.github.jack01930.dayloop.r4qa/io.github.jack01930.dayloop.MainActivity,336]
+12-28 17:17:34.626   558   659 I input_focus: [Focus entering 841aa0c io.github.jack01930.dayloop.r4qa/io.github.jack01930.dayloop.MainActivity (server),reason=Window became focusable.
+12-28 17:17:35.092   558   578 I ActivityTaskManager: Fully drawn io.github.jack01930.dayloop.r4qa/io.github.jack01930.dayloop.MainActivity: +821ms
+
+[optimized3]
+12-28 17:17:48.398   558   590 I am_proc_start: [0,5717,10107,io.github.jack01930.dayloop.r4qa,pre-top-activity,{io.github.jack01930.dayloop.r4qa/io.github.jack01930.dayloop.MainActivit
+12-28 17:17:48.441  5717  5717 I wm_on_create_called: [185597141,io.github.jack01930.dayloop.MainActivity,performCreate]
+12-28 17:17:48.711   558   578 I wm_activity_launch_time: [0,185597141,io.github.jack01930.dayloop.r4qa/io.github.jack01930.dayloop.MainActivity,324]
+12-28 17:17:48.725   558   659 I input_focus: [Focus entering c4089b5 io.github.jack01930.dayloop.r4qa/io.github.jack01930.dayloop.MainActivity (server),reason=Window became focusable.
+12-28 17:17:48.901   558   578 I ActivityTaskManager: Fully drawn io.github.jack01930.dayloop.r4qa/io.github.jack01930.dayloop.MainActivity: +517ms
+
+[optOld1]
+12-28 17:17:19.883   570   622 I am_proc_start: [0,3393,10109,io.github.jack01930.dayloop.r4qa,pre-top-activity,{io.github.jack01930.dayloop.r4qa/io.github.jack01930.dayloop.MainActivit
+12-28 17:17:20.746   570   685 W InputDispatcher: Waiting because no window has focus but ActivityRecord{6221ea7 u0 io.github.jack01930.dayloop.r4qa/io.github.jack01930.dayloop.MainActi
+12-28 17:17:21.574  3393  3393 I wm_on_create_called: [102899367,io.github.jack01930.dayloop.MainActivity,performCreate]
+12-28 17:17:23.073   570   685 I input_focus: [Focus entering 7ea4a67 io.github.jack01930.dayloop.r4qa/io.github.jack01930.dayloop.MainActivity (server),reason=Window became focusable.
+12-28 17:17:23.347   570   610 I wm_activity_launch_time: [0,102899367,io.github.jack01930.dayloop.r4qa/io.github.jack01930.dayloop.MainActivity,4166]
+12-28 17:17:24.657   570   610 I ActivityTaskManager: Fully drawn io.github.jack01930.dayloop.r4qa/io.github.jack01930.dayloop.MainActivity: +5s767ms
+
+[optOld2]
+12-28 17:17:52.755   570   622 I am_proc_start: [0,3547,10109,io.github.jack01930.dayloop.r4qa,pre-top-activity,{io.github.jack01930.dayloop.r4qa/io.github.jack01930.dayloop.MainActivit
+12-28 17:17:54.807  3547  3547 I wm_on_create_called: [82824144,io.github.jack01930.dayloop.MainActivity,performCreate]
+12-28 17:17:57.641   570   610 I wm_activity_launch_time: [0,82824144,io.github.jack01930.dayloop.r4qa/io.github.jack01930.dayloop.MainActivity,5698]
+12-28 17:17:58.096   570   685 I input_focus: [Focus entering e5c75c0 io.github.jack01930.dayloop.r4qa/io.github.jack01930.dayloop.MainActivity (server),reason=Window became focusable.
+12-28 17:18:00.484   570   610 I ActivityTaskManager: Fully drawn io.github.jack01930.dayloop.r4qa/io.github.jack01930.dayloop.MainActivity: +8s829ms
+
+[optOld3]
+12-28 17:18:25.866   570   622 I am_proc_start: [0,3702,10109,io.github.jack01930.dayloop.r4qa,pre-top-activity,{io.github.jack01930.dayloop.r4qa/io.github.jack01930.dayloop.MainActivit
+12-28 17:18:27.319  3702  3702 I wm_on_create_called: [34925113,io.github.jack01930.dayloop.MainActivity,performCreate]
+12-28 17:18:28.945   570   610 I wm_activity_launch_time: [0,34925113,io.github.jack01930.dayloop.r4qa/io.github.jack01930.dayloop.MainActivity,3570]
+12-28 17:18:28.954   570   685 W InputDispatcher: Waiting because no window has focus but ActivityRecord{214ea39 u0 io.github.jack01930.dayloop.r4qa/io.github.jack01930.dayloop.MainActi
+12-28 17:18:28.990   570   685 I input_focus: [Focus entering fefd1c1 io.github.jack01930.dayloop.r4qa/io.github.jack01930.dayloop.MainActivity (server),reason=Window became focusable.
+12-28 17:18:30.790   570   610 I ActivityTaskManager: Fully drawn io.github.jack01930.dayloop.r4qa/io.github.jack01930.dayloop.MainActivity: +5s437ms
+
+[empty1]
+12-28 17:21:10.270   570   622 I am_proc_start: [0,3868,10108,io.github.jack01930.dayloop.r4empty,pre-top-activity,{io.github.jack01930.dayloop.r4empty/io.github.jack01930.dayloop.MainA
+12-28 17:21:11.702  3868  3868 I wm_on_create_called: [264869830,io.github.jack01930.dayloop.MainActivity,performCreate]
+12-28 17:21:12.427   570   610 I wm_activity_launch_time: [0,264869830,io.github.jack01930.dayloop.r4empty/io.github.jack01930.dayloop.MainActivity,2552]
+12-28 17:21:13.066   570   685 I input_focus: [Focus entering c3f7a86 io.github.jack01930.dayloop.r4empty/io.github.jack01930.dayloop.MainActivity (server),reason=Window became focusabl
+
+[empty2]
+12-28 17:21:38.194   570   622 I am_proc_start: [0,4015,10108,io.github.jack01930.dayloop.r4empty,pre-top-activity,{io.github.jack01930.dayloop.r4empty/io.github.jack01930.dayloop.MainA
+12-28 17:21:39.085   570   685 W InputDispatcher: Waiting because no window has focus but ActivityRecord{7493439 u0 io.github.jack01930.dayloop.r4empty/io.github.jack01930.dayloop.MainA
+12-28 17:21:39.318  4015  4015 I wm_on_create_called: [122238009,io.github.jack01930.dayloop.MainActivity,performCreate]
+12-28 17:21:42.211   570   610 I wm_activity_launch_time: [0,122238009,io.github.jack01930.dayloop.r4empty/io.github.jack01930.dayloop.MainActivity,4656]
+12-28 17:21:42.331   570   685 I input_focus: [Focus entering 3af3c51 io.github.jack01930.dayloop.r4empty/io.github.jack01930.dayloop.MainActivity (server),reason=Window became focusabl

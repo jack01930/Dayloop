@@ -1,0 +1,72 @@
+Android 12 · API 31 · DayLoop Debug · 2026-12-28
+设备时间。摘录自 logcat 的 events、system、main 缓冲区。已省略无关事件及部分配置、等待消息的尾部。
+
+12-28 15:37:19.760   573   595 I ActivityTaskManager: Config changes=60000d80 {1.5 ?mcc?mnc [en_US] ldltr sw307dp w546dp h291dp 250dpi nrml long land …
+12-28 15:37:20.861   573   595 I ActivityTaskManager: Config changes=1c00 {1.5 ?mcc?mnc [en_US] ldltr sw320dp w569dp h304dp 240dpi nrml long land …
+12-28 15:37:23.389   573   605 I am_proc_start: [0,15270,10105,io.github.jack01930.dayloop.dev,pre-top-activity,{io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity}]
+12-28 15:37:23.591   573   595 I ActivityTaskManager: Config changes=20000480 {1.5 ?mcc?mnc [en_US] ldltr sw320dp w320dp h553dp 240dpi nrml long port …
+12-28 15:37:28.425   573   595 I wm_relaunch_resume_activity: [0,39957493,68,io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity]
+12-28 15:37:30.440   573   661 I InputDispatcher: Dropping event because there is no touchable window or gesture monitor at (430, 312) in display 0.
+12-28 15:37:32.008   573   595 I ActivityTaskManager: Config changes=20000480 {1.5 ?mcc?mnc [en_US] ldltr sw320dp w569dp h304dp 240dpi nrml long land …
+12-28 15:37:32.545   573   595 I wm_relaunch_resume_activity: [0,39957493,68,io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity]
+12-28 15:37:38.073   573   661 W InputDispatcher: Waiting because no window has focus but ActivityRecord{261b3f5 u0 io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity t68} …
+12-28 15:37:43.090   573   661 E InputDispatcher: Dropping KEY event because there is no focused window
+12-28 15:37:43.224   573   661 W InputDispatcher: Waiting because no window has focus but ActivityRecord{261b3f5 u0 io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity t68} …
+12-28 15:37:43.673   573 15316 I am_anr  : [0,15270,io.github.jack01930.dayloop.dev,547896902,Input dispatching timed out (Application does not have a focused window)]
+12-28 15:37:43.767   573   661 I input_focus: [Focus entering 369677 io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity (server),reason=Window became focusable. Previous reason: NOT_VISIBLE]
+12-28 15:50:33.579   573   605 I am_proc_start: [0,17044,10105,io.github.jack01930.dayloop.dev,pre-top-activity,{io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity}]
+12-28 15:50:34.608   573   661 W InputDispatcher: Waiting because no window has focus but ActivityRecord{f431920 u0 io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity t77} …
+12-28 15:50:38.622   573   661 I input_focus: [Focus entering 49b8075 io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity (server),reason=Window became focusable. Previous reason: NOT_VISIBLE]
+12-28 15:50:38.636   573   592 I wm_activity_launch_time: [0,256055584,io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity,5215]
+12-28 15:50:58.965   573   595 I ActivityTaskManager: Config changes=60000d80 {1.5 ?mcc?mnc [en_US] ldltr sw307dp w546dp h291dp 250dpi nrml long land …
+12-28 15:50:59.360   573   595 I ActivityTaskManager: Config changes=1c00 {1.5 ?mcc?mnc [en_US] ldltr sw320dp w569dp h304dp 240dpi nrml long land …
+12-28 15:51:02.839   573   595 I ActivityTaskManager: Config changes=20000480 {1.5 ?mcc?mnc [en_US] ldltr sw320dp w320dp h553dp 240dpi nrml long port …
+12-28 15:51:03.156   573   605 I am_proc_start: [0,17171,10105,io.github.jack01930.dayloop.dev,pre-top-activity,{io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity}]
+12-28 15:51:08.172   573   661 W InputDispatcher: Waiting because no window has focus but ActivityRecord{9341e42 u0 io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity t78} …
+12-28 15:51:10.032   573   595 I ActivityTaskManager: Config changes=20000480 {1.5 ?mcc?mnc [en_US] ldltr sw320dp w569dp h304dp 240dpi nrml long land …
+12-28 15:51:10.500   573   661 W InputDispatcher: Waiting because no window has focus but ActivityRecord{9341e42 u0 io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity t78} …
+12-28 15:51:15.875   573 17205 I am_anr  : [0,17171,io.github.jack01930.dayloop.dev,547896902,Input dispatching timed out (Application does not have a focused window)]
+12-28 15:51:20.419   573   661 I input_focus: [Focus entering db80c0c io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity (server),reason=Window became focusable. Previous reason: NOT_VISIBLE]
+12-28 15:51:49.226   573   595 I ActivityTaskManager: Config changes=60000480 {1.0 ?mcc?mnc [en_US] ldltr sw320dp w320dp h553dp 240dpi nrml long port …
+12-28 15:51:49.804   573   595 I ActivityTaskManager: Config changes=20001d00 {1.0 ?mcc?mnc [en_US] ldltr sw409dp w409dp h716dp 250dpi nrml long port …
+12-28 15:51:58.260   573   595 I ActivityTaskManager: Config changes=60000480 {1.5 ?mcc?mnc [en_US] ldltr sw409dp w731dp h394dp 250dpi nrml long land …
+12-28 15:51:59.328   573   595 I ActivityTaskManager: Config changes=20000d00 {1.5 ?mcc?mnc [en_US] ldltr sw307dp w546dp h291dp 250dpi nrml long land …
+12-28 15:51:59.728   573 14963 I ActivityTaskManager: Config changes=1c00 {1.5 ?mcc?mnc [en_US] ldltr sw320dp w569dp h304dp 240dpi nrml long land …
+12-28 15:52:03.812   573 14963 I ActivityTaskManager: Config changes=20000480 {1.5 ?mcc?mnc [en_US] ldltr sw320dp w320dp h553dp 240dpi nrml long port …
+12-28 15:52:05.082   573   605 I am_proc_start: [0,17459,10105,io.github.jack01930.dayloop.dev,pre-top-activity,{io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity}]
+12-28 15:52:05.737   573 10466 I ActivityTaskManager: Config changes=20000480 {1.5 ?mcc?mnc [en_US] ldltr sw320dp w569dp h304dp 240dpi nrml long land …
+12-28 15:52:24.214   573   661 I input_focus: [Focus entering ea3ce30 io.github.jack01930.dayloop.dev/io.github.jack01930.dayloop.MainActivity (server),reason=Window became focusable. Previous reason: NOT_VISIBLE]
+
+dumpsys activity lastanr-traces · 主线程摘录
+Subject: Input dispatching timed out (Application does not have a focused window)
+----- pid 15270 at 2026-12-28 15:37:44.468912500+0800 -----
+Cmd line: io.github.jack01930.dayloop.dev
+"main" prio=5 tid=1 Runnable
+  at androidx.compose.ui.graphics.vector.VectorPainter.<init>(VectorPainter.kt:212)
+  at androidx.compose.ui.graphics.vector.VectorPainterKt.createVectorPainterFromImageVector(VectorPainter.kt:364)
+  at androidx.compose.ui.graphics.vector.VectorPainterKt.rememberVectorPainter(VectorPainter.kt:174)
+  at androidx.compose.material3.IconKt.Icon-ww6aTOc(Icon.kt:73)
+  at io.github.jack01930.dayloop.DayloopKt.Shell$lambda$16(Dayloop.kt:77)
+  at io.github.jack01930.dayloop.DayloopKt.$r8$lambda$rF97a0S1BM4-eNVtVASYLbtACzs(Dayloop.kt:-1)
+  at io.github.jack01930.dayloop.DayloopKt$$ExternalSyntheticLambda25.invoke(D8$$SyntheticClass:0)
+  at androidx.compose.runtime.internal.ComposableLambdaImpl.invoke(ComposableLambda.kt:121)
+  at androidx.compose.runtime.internal.ComposableLambdaImpl.invoke(ComposableLambda.kt:51)
+  at androidx.compose.material3.ScaffoldKt$ScaffoldLayout$1$1$bottomBarPlaceables$1.invoke(Scaffold.kt:210)
+  at androidx.compose.material3.ScaffoldKt$ScaffoldLayout$1$1$bottomBarPlaceables$1.invoke(Scaffold.kt:210)
+
+dumpsys activity lastanr-traces · 主线程摘录
+Subject: Input dispatching timed out (Application does not have a focused window)
+----- pid 17171 at 2026-12-28 15:51:16.803999700+0800 -----
+Cmd line: io.github.jack01930.dayloop.dev
+"main" prio=5 tid=1 Runnable
+  at androidx.collection.LongSetKt.<clinit>(LongSet.kt:49)
+  at androidx.collection.LongSetKt.getEmptyLongArray(LongSet.kt:52)
+  at androidx.collection.LongObjectMap.<init>(LongObjectMap.kt:284)
+  at androidx.collection.LongObjectMap.<init>(LongObjectMap.kt:-1)
+  at androidx.collection.MutableLongObjectMap.<init>(LongObjectMap.kt:632)
+  at androidx.compose.ui.input.pointer.HitPathTracker.<init>(HitPathTracker.kt:54)
+  at androidx.compose.ui.input.pointer.PointerInputEventProcessor.<init>(PointerInputEventProcessor.kt:47)
+  at androidx.compose.ui.platform.AndroidComposeView.<init>(AndroidComposeView.android.kt:579)
+  at androidx.compose.ui.platform.Wrapper_androidKt.setContent(Wrapper.android.kt:69)
+  at androidx.compose.ui.platform.AbstractComposeView.ensureCompositionCreated(ComposeView.android.kt:250)
+  at androidx.compose.ui.platform.AbstractComposeView.onAttachedToWindow(ComposeView.android.kt:280)
