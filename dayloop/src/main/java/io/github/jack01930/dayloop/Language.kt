@@ -33,6 +33,24 @@ internal fun SystemLanguage(content: @Composable () -> Unit) {
     )
 }
 
+// Compose dialogs supply their own window context. Keep dates and strings in the page language.
+@Composable internal fun PlanAlertDialog(
+    onDismissRequest: () -> Unit,
+    title: @Composable () -> Unit,
+    text: @Composable () -> Unit,
+    confirmButton: @Composable () -> Unit,
+    dismissButton: (@Composable () -> Unit)? = null
+) {
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    fun localized(slot: @Composable () -> Unit): @Composable () -> Unit = {
+        CompositionLocalProvider(LocalContext provides context, LocalConfiguration provides configuration, content = slot)
+    }
+    androidx.compose.material3.AlertDialog(onDismissRequest = onDismissRequest,
+        title = localized(title), text = localized(text), confirmButton = localized(confirmButton),
+        dismissButton = dismissButton?.let { localized(it) })
+}
+
 // The original database stored the translated text, not resource keys.
 // Match the original ID and field value. Never translate free-form notes.
 internal class StarterLabels(context: Context) {
@@ -49,6 +67,9 @@ internal class StarterLabels(context: Context) {
         return if (value == en.getString(key) || value == zh.getString(key)) active.getString(key) else value
     }
 
+    fun display(task: Task) = task.copy(title = field(task.id, titles, task.title),
+        detail = field(task.id, details, task.detail))
+
     fun display(raw: Page): Page {
         val categories = raw.groups.map { it.copy(name = field(it.id, groups, it.name)) }
         val names = raw.groups.zip(categories).associate { (source, shown) -> source.name to shown.name }
@@ -57,8 +78,7 @@ internal class StarterLabels(context: Context) {
             detail = field(e.task, details, e.detail),
             category = names[e.category] ?: e.category
         )
-        return raw.copy(groups = categories, tasks = raw.tasks.map {
-            it.copy(title = field(it.id, titles, it.title), detail = field(it.id, details, it.detail))
-        }, entries = raw.entries.map(::entry), timeline = raw.timeline.map(::entry))
+        return raw.copy(groups = categories, tasks = raw.tasks.map { display(it) },
+            entries = raw.entries.map(::entry), timeline = raw.timeline.map(::entry))
     }
 }

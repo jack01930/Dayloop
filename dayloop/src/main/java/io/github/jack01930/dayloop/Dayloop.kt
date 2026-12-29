@@ -23,19 +23,21 @@ import androidx.compose.ui.unit.*
 import java.time.*
 import kotlin.math.roundToInt
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.ui.platform.LocalFocusManager
 
 @Composable fun Dayloop(vm:PlanModel) {
     MaterialTheme(colorScheme=lightColorScheme(primary=Color(0xFFE24749),secondary=Purple,background=Paper,
         onBackground=Ink,onSurface=Ink,surface=Color.White,secondaryContainer=Pink,onSecondaryContainer=Ink)) {
         val p by vm.page.collectAsState()
+        ReportDrawnWhen { p != null }
         Surface(Modifier.fillMaxSize(),color=Paper) {
             val context=androidx.compose.ui.platform.LocalContext.current
             val labels=remember(context) { StarterLabels(context) }
             val current=remember(p,labels) { p?.let(labels::display) }
             if(current==null) Box(contentAlignment=Alignment.Center) { CircularProgressIndicator() }
             else Shell(vm,current)
-            if(vm.error.isNotBlank()) AlertDialog(onDismissRequest={vm.error=""},title={Text(tr(R.string.notice))},
+            if(vm.error.isNotBlank()) PlanAlertDialog(onDismissRequest={vm.error=""},title={Text(tr(R.string.notice))},
                 text={Text(vm.error)},confirmButton={
                     TextButton({val retry=vm.retry;vm.error="";retry?.invoke()}) {Text(if(vm.retry==null) tr(R.string.ok) else tr(R.string.retry))}
                 })
@@ -52,11 +54,12 @@ import androidx.compose.ui.platform.LocalFocusManager
     var confirm by remember { mutableStateOf<Task?>(null) }
     val focus=LocalFocusManager.current
     val todayList=rememberLazyListState()
-    val historyList=rememberLazyListState()
+    val calendarList=rememberLazyListState()
+    val lists=androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     fun select(i:Int,day:Long?=null) {
         focus.clearFocus()
         tab=i;screen="";parent=""
-        vm.show(day)
+        vm.show(if (i == 1) day ?: vm.selected ?: p.now else null)
     }
     fun go(route:String,key:Long) {
         parent=screen;screen=route;id=key
@@ -70,42 +73,52 @@ import androidx.compose.ui.platform.LocalFocusManager
     Scaffold(containerColor=Paper,contentWindowInsets=WindowInsets.safeDrawing,
         bottomBar={
             if(screen.isEmpty()) Row(Modifier.fillMaxWidth().background(Color.White).navigationBarsPadding()) {
-                listOf(tr(R.string.today),tr(R.string.history),tr(R.string.manage)).forEachIndexed { i,label ->
+                listOf(tr(R.string.today),tr(R.string.calendar),tr(R.string.manage)).forEachIndexed { i,label ->
                     val c=if(tab==i) Coral else Muted
                     Column(Modifier.weight(1f).clickable {select(i)}.padding(vertical=8.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-                        Icon(listOf(Icons.Rounded.CalendarToday,Icons.Rounded.BarChart,Icons.Rounded.Layers)[i],null,tint=c)
+                        Icon(listOf(Icons.Rounded.CalendarToday,Icons.Rounded.CalendarMonth,Icons.Rounded.Layers)[i],null,tint=c)
                         Text(label,fontSize=13.sp,color=c)
                     }
                 }
             }
         }) { padding ->
         val base=Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().padding(horizontal=12.dp)
-        if(tab!=2) {
-            val history=tab==1
-            val list=if(history) historyList else todayList
-            LaunchedEffect(p.day,history) { if(history) list.scrollToItem(0) }
-            LazyColumn(base,state=list,verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(bottom=24.dp)) {
+        if (vm.loading) {
+            Box(base, contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        } else if(tab!=2 && screen.isEmpty()) {
+            val calendar=tab==1
+            val list=if(calendar) calendarList else todayList
+            LaunchedEffect(p.day,calendar) { if(calendar) list.scrollToItem(0) }
+            QuickAddList(base, list, p, calendar, vm, viewDay = { select(1,it) }) {
                 item {
-                    Heading(if(history) tr(R.string.history) else tr(R.string.today)) {
-                        if(!history) Text(dateText(p.day),Modifier.padding(start=14.dp),fontSize=15.sp)
+                    Heading(if(calendar) tr(R.string.calendar) else tr(R.string.today)) {
+                        if(!calendar) Text(dateText(p.day),Modifier.padding(start=14.dp),fontSize=15.sp)
                         Spacer(Modifier.weight(1f))
-                        if(history) TextButton({select(0)}) {Text(tr(R.string.today_link))}
+                        if(calendar) TextButton({select(1,p.now)}) {Text(tr(R.string.today_link))}
                         else IconButton({select(1,p.day)}) { Icon(Icons.Rounded.CalendarMonth,tr(R.string.calendar)) }
                     }
                 }
                 if(p.locked) item {Text(tr(R.string.rollback),color=Color.Red)}
-                if(!history && p.day!=p.now) item {
+                if(!calendar && p.day!=p.now) item {
                     TextButton({select(0)}) {Text(tr(R.string.previous))}
                 }
-                if(history) item { Column { History(p) {select(1,it)} } }
+                if(calendar) {
+                    item { PlanningCalendar(p) { select(1,it) } }
+                    item {
+                        Text(dateText(p.day), Modifier.padding(horizontal=6.dp), fontWeight=FontWeight.Bold, fontSize=19.sp)
+                    }
+                }
                 item { key(p.day, p.entries.count { !it.daily }) { Rings(p) } }
-                if(p.entries.isEmpty()) item {CardBox { Text(tr(R.string.empty));TextButton({select(2)}) {Text(tr(R.string.plans))} }}
+                if(p.entries.isEmpty()) item {CardBox {
+                    Text(tr(R.string.empty))
+                    if (!calendar) TextButton({select(2)}) {Text(tr(R.string.plans))}
+                }}
                 items(p.entries,key={"${it.day}-${it.task}"}) { e ->
-                    PlanCard(e,p,vm,history) { select(1,it) }
+                    PlanCard(e,p,vm,calendar,{ go("calendarTask",e.task) }) { select(1,it) }
                 }
             }
-        } else key(screen,id) {
-            val modifier=if(screen=="tasks") base else base.verticalScroll(rememberScrollState())
+        } else key(screen, if (screen == "tasks" || screen == "archive") 0L else id) {
+            val modifier=if(screen in listOf("tasks","archive","task","newCustom","calendarTask")) base else base.verticalScroll(rememberScrollState())
             Column(modifier.padding(vertical=6.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
                 when(screen) {
                     "" -> {
@@ -115,36 +128,27 @@ import androidx.compose.ui.platform.LocalFocusManager
                         }
                         Dashboard(p,::go)
                     }
-                    "tasks" -> {
-                        Heading(tr(R.string.tasks),::back)
-                        TaskList(p,vm,::go)
+                    "tasks","archive" -> {
+                        lists.SaveableStateProvider(screen) {
+                            TaskList(p,vm,screen=="archive",::go,::back) { confirm=it }
+                        }
                     }
-                    "task","newGoal" -> TaskForm(p,id,vm,screen!="newGoal",::back) {confirm=it}
+                    "task","newCustom" -> TaskForm(p,id,vm,screen!="newCustom",::back) {confirm=it}
+                    "calendarTask" -> TaskForm(p,id,vm,false,::back,calendarDay=p.day) {confirm=it}
                     "groups" -> {
                         Heading(tr(R.string.categories),::back)
                         CategoryList(p,::go)
                         OutlinedButton({go("group",0)},Modifier.fillMaxWidth()) { Text(tr(R.string.add_group)) }
                     }
                     "group" -> GroupForm(p,id,vm,::back)
-                    "archive" -> {
-                        Heading(tr(R.string.archived),::back)
-                        val archived=p.tasks.filter {it.archived}
-                        if(archived.isEmpty()) Text(tr(R.string.no_archived),Modifier.padding(12.dp),color=Muted)
-                        archived.forEach {t ->
-                            CardBox {
-                                Row(verticalAlignment=Alignment.CenterVertically) {
-                                    Badge(p.groups.first {it.id==t.category}.color,t.icon)
-                                    Column(Modifier.weight(1f).padding(start=12.dp).clickable {go("timeline",t.id)}) {
-                                        Text(t.title,fontWeight=FontWeight.Bold)
-                                        Text(tr(R.string.records),fontSize=13.sp,color=Muted)
-                                    }
-                                    TextButton({confirm=t}) {Text(tr(R.string.restore))}
-                                }
-                            }
-                        }
-                    }
                     "timeline" -> {
                         Heading(tr(R.string.past_records),::back)
+                        p.tasks.find { it.id == id }?.let { task ->
+                            CardBox {
+                                Text(task.title, fontWeight = FontWeight.Bold)
+                                p.schedules[id]?.let { Text(scheduleSummary(it), color = Muted) }
+                            }
+                        }
                         p.timeline.filter {it.task==id}.forEach {e ->
                             CardBox {
                                 Text(LocalDate.ofEpochDay(e.day).toString()+"  ·  "+if(e.done) tr(R.string.done) else tr(R.string.undone),color=Muted)
@@ -158,6 +162,15 @@ import androidx.compose.ui.platform.LocalFocusManager
                 }
             }
         }
+    }
+    vm.quick?.let { QuickAddSheet(p, it, vm) }
+    vm.undo?.let { undo ->
+        PlanAlertDialog(onDismissRequest = { vm.finishUndo(false) },
+            title = { Text(tr(R.string.undo_shared)) },
+            text = { Column(Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)) { UndoDetails(undo) } },
+            dismissButton = { TextButton({ vm.finishUndo(false) }) { Text(tr(R.string.cancel)) } },
+            confirmButton = { TextButton({ vm.finishUndo(true) }) { Text(tr(R.string.undo)) } })
     }
     confirm?.let { task ->
         val restore=task.archived
@@ -173,7 +186,7 @@ import androidx.compose.ui.platform.LocalFocusManager
                 Text(if(restore) tr(R.string.restore_detail,task.title) else tr(R.string.archive_detail,task.title))
                 Button({
                     confirm=null
-                    vm.run({if(!restore) back()}) {archive(task.id,!restore)}
+                    vm.run({if(!restore && screen in listOf("task","calendarTask")) back()}) {archive(task.id,!restore)}
                 },Modifier.fillMaxWidth().height(48.dp),shape=rounded) {Text(if(restore) tr(R.string.confirm_restore) else tr(R.string.confirm_archive))}
                 FilledTonalButton({confirm=null},Modifier.fillMaxWidth().height(48.dp),shape=rounded,
                     colors=ButtonDefaults.filledTonalButtonColors(containerColor=Color(0xFFF1EAFF),contentColor=Color(0xFF6D3EB9))) {

@@ -44,13 +44,15 @@ internal class PhoneRotation(private val host: Activity) {
         val landscape = host.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         if (host.isInMultiWindowMode || sideways != landscape) return
 
-        // Preserve an existing landscape lock, but never inherit an inverted portrait.
-        request(when (rotation) {
+        // During launch the display can still have the launcher's orientation.
+        val automatic = Settings.System.getInt(resolver, setting, 1) == 1
+        val target = if (automatic) rotation else Settings.System.getInt(resolver, Settings.System.USER_ROTATION, rotation)
+        request(when (target) {
             Surface.ROTATION_90 -> SCREEN_ORIENTATION_LANDSCAPE
             Surface.ROTATION_270 -> SCREEN_ORIENTATION_REVERSE_LANDSCAPE
             else -> SCREEN_ORIENTATION_PORTRAIT
         })
-        if (Settings.System.getInt(resolver, setting, 1) == 1 && listener.canDetectOrientation()) {
+        if (automatic && listener.canDetectOrientation()) {
             listener.enable()
         }
     }

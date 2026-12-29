@@ -18,6 +18,7 @@ android {
         testInstrumentationRunner = "io.github.jack01930.dayloop.PlanChecks"
     }
     buildFeatures { compose = true; buildConfig = true }
+    sourceSets.getByName("androidTest").assets.srcDir("schemas")
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -26,6 +27,12 @@ android {
     buildTypes.getByName("release") {
         isMinifyEnabled = true
         proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+    }
+}
+androidComponents {
+    onVariants(selector().withBuildType("debug")) { variant ->
+        // Let ART map the large, unshrunk debug DEX files before the first window gets focus.
+        variant.packaging.dex.useLegacyPackaging.set(false)
     }
 }
 kotlin { jvmToolchain(21); compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }

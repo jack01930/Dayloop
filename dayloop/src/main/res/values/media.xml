@@ -1,5 +1,4 @@
 <resources>
-    <string name="add_goal">＋ New goal</string>
     <string name="attach_media">Add photos or videos</string>
     <string name="importing">Saving media…</string>
     <string name="video">Play video</string>
