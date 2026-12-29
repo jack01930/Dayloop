@@ -64,11 +64,11 @@ val rounded=RoundedCornerShape(16.dp)
     }
 }
 @Composable fun Rings(p:Page) {
-    val daily=p.entries.filter { it.daily }
-    val stages=p.entries.filterNot { it.daily }
-    fun ratio(rows:List<Entry>)=rows.count { it.done }.toFloat()/rows.size.coerceAtLeast(1)
-    val a by animateFloatAsState(ratio(daily),tween(380),label="habits")
-    val b by animateFloatAsState(ratio(stages),tween(380),label="goals")
+    val progress=remember(p.entries) { ProgressCalculator.forDay(p.entries.map { it.mark() }) }
+    val daily=progress.daily
+    val custom=progress.custom
+    val a by animateFloatAsState(daily.ratio,tween(380),label="daily")
+    val b by animateFloatAsState(custom.ratio,tween(380),label="custom")
     Row(Modifier.fillMaxWidth().padding(vertical=9.dp),verticalAlignment=Alignment.CenterVertically,
         horizontalArrangement=Arrangement.SpaceEvenly) {
         val screen = androidx.compose.ui.platform.LocalConfiguration.current
@@ -87,19 +87,20 @@ val rounded=RoundedCornerShape(16.dp)
             }
             BoxWithConstraints(Modifier.fillMaxSize(.44f),contentAlignment=Alignment.Center) {
                 // Fit both labels and up to 100% inside the inner ring.
-                val unit=with(LocalDensity.current) { (maxWidth/6.6f).toSp() }
+                val unit=with(LocalDensity.current) { (maxWidth/7.4f).toSp() }
                 Column(horizontalAlignment=Alignment.CenterHorizontally) {
-                    RingValue(tr(R.string.daily),daily.isEmpty(),a,Color(0xFFC63535),unit)
-                    RingValue(tr(R.string.goal),stages.isEmpty(),b,Color(0xFF7241C9),unit)
+                    RingValue(tr(R.string.daily),daily.total==0,a,Color(0xFFC63535),unit)
+                    RingValue(tr(R.string.custom),custom.total==0,b,Color(0xFF7241C9),unit)
                 }
             }
         }
         Column(Modifier.weight(1f).padding(start=12.dp),verticalArrangement=Arrangement.spacedBy(18.dp)) {
-            listOf(daily,stages).forEachIndexed { i,rows ->
+            listOf(daily,custom).forEachIndexed { i,rows ->
                 Row(verticalAlignment=Alignment.CenterVertically) {
                     Box(Modifier.size(15.dp).background(if(i==0) Coral else Purple,CircleShape))
-                    Text(if(i==0) tr(R.string.habits) else tr(R.string.goals),Modifier.padding(horizontal=6.dp),fontSize=15.sp)
-                    Text(if(rows.isEmpty()) "—" else "${rows.count { it.done }}/${rows.size}",fontWeight=FontWeight.Bold)
+                    Text(tr(if(i==0) R.string.daily_repeat else R.string.custom_dates),
+                        Modifier.weight(1f,fill=false).padding(horizontal=6.dp),fontSize=15.sp)
+                    Text(if(rows.total==0) "—" else "${rows.done}/${rows.total}",fontWeight=FontWeight.Bold)
                 }
             }
         }
@@ -147,7 +148,14 @@ val rounded=RoundedCornerShape(16.dp)
         if(open) Column(Modifier.padding(start=14.dp,end=14.dp,bottom=14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
             Text(e.detail.ifBlank { e.title },fontSize=15.sp)
             val first=LocalDate.ofEpochDay(e.day).withDayOfMonth(1)
-            Text(first.format(java.time.format.DateTimeFormatter.ofPattern(tr(R.string.month), androidx.compose.ui.platform.LocalConfiguration.current.locales[0]))+"  ·  "+e.category+"  ·  "+if(e.daily) tr(R.string.reset) else tr(R.string.carry),fontSize=13.sp,color=Muted)
+            val plan = p.schedules[e.task]
+            val rule = when {
+                e.daily -> R.string.daily_repeat
+                e.day < p.now || plan == null || plan.startDay == plan.endDay -> R.string.custom_dates
+                plan.completionMode == CompletionMode.ONCE -> R.string.once_short
+                else -> R.string.per_day_short
+            }
+            Text(first.format(java.time.format.DateTimeFormatter.ofPattern(tr(R.string.month), androidx.compose.ui.platform.LocalConfiguration.current.locales[0]))+"  ·  "+e.category+"  ·  "+tr(rule),fontSize=13.sp,color=Muted)
             MonthGrid(first) { day ->
                 val mark=marks[day]
                 Box(Modifier.padding(2.dp).height(26.dp).fillMaxWidth().clip(RoundedCornerShape(6.dp))
