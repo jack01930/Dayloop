@@ -142,28 +142,56 @@ internal class QuickScroll(private val threshold: Float) : NestedScrollConnectio
         focus.requestFocus()
         keyboard?.show()
     }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
-        Row(Modifier.fillMaxWidth().padding(start = 6.dp, top = 6.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Text(tr(R.string.new_task), fontWeight = FontWeight.Bold, fontSize = 20.sp)
-            Text(shortDate(request.form.schedule.start, p.now), Modifier.weight(1f).padding(start = 12.dp),
-                color = Muted, fontSize = 14.sp)
-            TextButton(vm::dismissQuick, enabled = !vm.savingTask) { Text(tr(R.string.cancel)) }
-        }
-        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (p.locked) Text(tr(R.string.rollback), color = Color.Red)
-            vm.addedDay?.let { Text(tr(R.string.added_date, shortDate(it, p.now)), color = Muted) }
-            TaskFields(p, blank, request.form, quickFocus = focus, update = vm::editQuick)
-        }
-        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton({ vm.saveQuick(true) }, Modifier.weight(1.35f).heightIn(min = 50.dp),
-                enabled = enabled, shape = rounded, contentPadding = PaddingValues(6.dp)) {
-                Text(tr(R.string.save_next), textAlign = TextAlign.Center)
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+        // Keep the focused field mounted when the keyboard changes the available height.
+        val short = maxHeight < 220.dp
+        val sideActions = short && maxWidth >= 420.dp
+        val date = shortDate(request.form.schedule.start, p.now)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                if (!short) {
+                    Row(Modifier.fillMaxWidth().padding(start = 6.dp, top = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text(tr(R.string.new_task), fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                        Text(date, Modifier.weight(1f).padding(start = 12.dp),
+                            color = Muted, fontSize = 14.sp)
+                        TextButton(vm::dismissQuick, enabled = !vm.savingTask) { Text(tr(R.string.cancel)) }
+                    }
+                }
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(vertical = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (p.locked) Text(tr(R.string.rollback), color = Color.Red)
+                    vm.addedDay?.let { Text(tr(R.string.added_date, shortDate(it, p.now)), color = Muted) }
+                    TaskFields(p, blank, request.form, quickFocus = focus, quickDate = date.takeIf { short },
+                        update = vm::editQuick)
+                    if (short && !sideActions) QuickActions(vm, enabled, compact = true)
+                }
+                if (!short) QuickActions(vm, enabled)
             }
-            Button({ vm.saveQuick(false) }, Modifier.weight(1f).heightIn(min = 50.dp),
-                enabled = enabled, shape = rounded) { Text(tr(R.string.save)) }
+            if (sideActions) {
+                Spacer(Modifier.width(8.dp))
+                Column(Modifier.width(208.dp).verticalScroll(rememberScrollState())) {
+                    QuickActions(vm, enabled, compact = true)
+                }
+            }
         }
+    }
+}
+
+@Composable private fun QuickActions(vm: PlanModel, enabled: Boolean, compact: Boolean = false) {
+    val next: @Composable (Modifier) -> Unit = { modifier ->
+        OutlinedButton({ vm.saveQuick(true) }, modifier.heightIn(min = 50.dp),
+            enabled = enabled, shape = rounded, contentPadding = PaddingValues(4.dp)) {
+            Text(tr(R.string.save_next), textAlign = TextAlign.Center)
+        }
+    }
+    if (compact) next(Modifier.fillMaxWidth())
+    Row(Modifier.fillMaxWidth().padding(vertical = if (compact) 2.dp else 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (compact) {
+            TextButton(vm::dismissQuick, Modifier.weight(1f), enabled = !vm.savingTask) { Text(tr(R.string.cancel)) }
+        } else next(Modifier.weight(1.35f))
+        Button({ vm.saveQuick(false) }, Modifier.weight(1f).heightIn(min = 50.dp),
+            enabled = enabled, shape = rounded, contentPadding = PaddingValues(4.dp)) { Text(tr(R.string.save)) }
     }
 }

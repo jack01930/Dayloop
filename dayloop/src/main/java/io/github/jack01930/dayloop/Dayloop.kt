@@ -115,7 +115,7 @@ import androidx.compose.ui.platform.LocalFocusManager
                     PlanCard(e,p,vm,calendar,{ go("calendarTask",e.task) }) { select(1,it) }
                 }
             }
-        } else key(screen,id) {
+        } else key(screen, if (screen == "tasks" || screen == "archive") 0L else id) {
             val modifier=if(screen in listOf("tasks","archive","task","newCustom","calendarTask")) base else base.verticalScroll(rememberScrollState())
             Column(modifier.padding(vertical=6.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
                 when(screen) {
@@ -127,9 +127,8 @@ import androidx.compose.ui.platform.LocalFocusManager
                         Dashboard(p,::go)
                     }
                     "tasks","archive" -> {
-                        Heading(tr(R.string.tasks),::back)
                         lists.SaveableStateProvider(screen) {
-                            TaskList(p,vm,screen=="archive",::go) { confirm=it }
+                            TaskList(p,vm,screen=="archive",::go,::back) { confirm=it }
                         }
                     }
                     "task","newCustom" -> TaskForm(p,id,vm,screen!="newCustom",::back) {confirm=it}

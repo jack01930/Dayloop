@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -29,6 +30,7 @@ import kotlin.math.roundToInt
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.delay
 
 @Composable fun ActionRow(label:String,icon:ImageVector,c:Color,count:Int,action:()->Unit) {
@@ -70,51 +72,89 @@ import kotlinx.coroutines.delay
         }
     }
 }
-@Composable fun ColumnScope.TaskList(
-    p: Page, vm: PlanModel, archived: Boolean, go: (String, Long) -> Unit, confirm: (Task) -> Unit
+@Composable fun TaskList(
+    p: Page, vm: PlanModel, archived: Boolean, go: (String, Long) -> Unit, back: () -> Unit, confirm: (Task) -> Unit
 ) {
     var status by rememberSaveable { mutableStateOf(if (archived) PlanStatus.ARCHIVED else PlanStatus.ACTIVE) }
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableIntStateOf(0) }
-    var menu by remember { mutableStateOf(false) }
-    val types = listOf(tr(R.string.all_times), tr(R.string.daily_repeat), tr(R.string.custom_dates))
     val rows = remember(p, status, query, filter) {
         p.filteredTasks(status, query, when (filter) { 1 -> true; 2 -> false; else -> null })
     }
     val records = status == PlanStatus.ARCHIVED || status == PlanStatus.ENDED
-    Segments(listOf(tr(R.string.plan_active), tr(R.string.upcoming), tr(R.string.ended), tr(R.string.archived)),
-        status.ordinal, Color(0xFFB93642)) { status = PlanStatus.entries[it] }
-    OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(),
-        placeholder = { Text(tr(R.string.search_tasks)) }, singleLine = true, shape = rounded,
-        leadingIcon = { Icon(Icons.Rounded.Search, null) },
-        trailingIcon = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (query.isNotEmpty()) IconButton({ query = "" }) {
-                    Icon(Icons.Rounded.Close, tr(R.string.clear_search))
-                }
-                Box {
-                    TextButton({ menu = true }) {
-                        Text(types[filter])
-                        Icon(Icons.Rounded.ArrowDropDown, null)
-                    }
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        types.forEachIndexed { index, label ->
-                            DropdownMenuItem({ Text(label) }, { filter = index; menu = false },
-                                trailingIcon = { if (index == filter) Icon(Icons.Rounded.Check, null) })
-                        }
-                    }
-                }
+    val statuses = listOf(tr(R.string.plan_active), tr(R.string.upcoming), tr(R.string.ended), tr(R.string.archived))
+    val add = { go(if (filter == 2) "newCustom" else "task", 0) }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val compact = maxHeight < 390.dp
+        val showTabs = maxHeight >= 200.dp
+        val narrow = maxWidth < 320.dp * LocalDensity.current.fontScale
+        Column(verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 12.dp)) {
+            if (!compact) Heading(tr(R.string.tasks), back)
+            if (showTabs) {
+                TaskStatusTabs(statuses, status.ordinal, narrow) { status = PlanStatus.entries[it] }
             }
-        })
-    if (rows.isEmpty()) {
-        Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
-            Text(tr(R.string.no_matches), color = Muted)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (compact) IconButton(back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr(R.string.back)) }
+                OutlinedTextField(query, { query = it }, Modifier.weight(1f),
+                    placeholder = { Text(tr(R.string.search_tasks), maxLines = 1) }, singleLine = true, shape = rounded,
+                    leadingIcon = if (compact && narrow) null else { { Icon(Icons.Rounded.Search, null) } },
+                    trailingIcon = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (query.isNotEmpty()) IconButton({ query = "" }) {
+                                Icon(Icons.Rounded.Close, tr(R.string.clear_search))
+                            }
+                            ScheduleFilter(filter, compact || narrow) { filter = it }
+                        }
+                    })
+                if (compact) IconButton(add) { Icon(Icons.Rounded.Add, tr(R.string.add_task), tint = Coral) }
+            }
+            if (rows.isEmpty()) {
+                Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
+                    Text(tr(R.string.no_matches), color = Muted)
+                }
+            } else key(status, filter, query) {
+                TaskRows(p, vm, rows, records, go, confirm)
+            }
+            if (!compact) Button(add, Modifier.fillMaxWidth().height(50.dp), shape = rounded) {
+                Text(tr(R.string.add_task))
+            }
         }
-    } else key(status, filter, query) {
-        TaskRows(p, vm, rows, records, go, confirm)
     }
-    Button({go(if(filter==2) "newCustom" else "task",0)},Modifier.fillMaxWidth().height(50.dp),shape=rounded) {
-        Text(tr(R.string.add_task))
+}
+
+@Composable private fun ScheduleFilter(selected: Int, iconOnly: Boolean, choose: (Int) -> Unit) {
+    var menu by remember { mutableStateOf(false) }
+    val types = listOf(tr(R.string.all_times), tr(R.string.daily_repeat), tr(R.string.custom_dates))
+    Box {
+        if (iconOnly) {
+            IconButton({ menu = true }) {
+                Icon(Icons.Rounded.FilterList, types[selected], tint = if (selected == 0) Muted else Coral)
+            }
+        } else TextButton({ menu = true }) {
+            Text(types[selected])
+            Icon(Icons.Rounded.ArrowDropDown, null)
+        }
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            types.forEachIndexed { index, label ->
+                DropdownMenuItem({ Text(label) }, { choose(index); menu = false },
+                    trailingIcon = { if (index == selected) Icon(Icons.Rounded.Check, null) })
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable private fun TaskStatusTabs(labels: List<String>, selected: Int, scrollable: Boolean, choose: (Int) -> Unit) {
+    val accent = Color(0xFFB93642)
+    if (!scrollable) {
+        Segments(labels, selected, accent, choose)
+        return
+    }
+    PrimaryScrollableTabRow(selected, edgePadding = 0.dp, containerColor = Paper, contentColor = accent) {
+        labels.forEachIndexed { index, label ->
+            Tab(selected == index, { choose(index) }, text = { Text(label, softWrap = false) },
+                unselectedContentColor = Muted)
+        }
     }
 }
 
@@ -226,7 +266,7 @@ import kotlinx.coroutines.delay
 
 // The full page and quick-add sheet can supply different defaults and save actions.
 @Composable internal fun TaskFields(p: Page, initial: Task, form: TaskDraft, showSchedule: Boolean = true,
-    quickFocus: FocusRequester? = null,
+    quickFocus: FocusRequester? = null, quickDate: String? = null,
     update: (TaskDraft) -> Unit) {
     val group = p.groups.first { it.id == form.category }
     var categories by remember { mutableStateOf(false) }
@@ -244,7 +284,7 @@ import kotlinx.coroutines.delay
             }
             OutlinedTextField(form.title ?: initial.title, { update(form.copy(title = it)) },
                 Modifier.weight(1f).then(if (quickFocus == null) Modifier else Modifier.focusRequester(quickFocus)),
-                label = { Text(tr(R.string.title)) }, singleLine = true)
+                label = { Text(listOfNotNull(tr(R.string.title), quickDate).joinToString(" · ")) }, singleLine = true)
         }
         if (picking) Picker(form.icon) { update(form.copy(icon = it)); picking = false }
         Box {

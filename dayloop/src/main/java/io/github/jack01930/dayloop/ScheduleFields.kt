@@ -18,10 +18,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource as tr
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.window.Dialog
@@ -53,16 +55,25 @@ import java.time.format.DateTimeFormatter
 @Composable internal fun Segments(
     labels: List<String>, selected: Int, accent: Color, choose: (Int) -> Unit
 ) {
-    Row(Modifier.fillMaxWidth().selectableGroup().background(Mist, RoundedCornerShape(14.dp)).padding(4.dp)) {
-        labels.forEachIndexed { i, label ->
-            val active = i == selected
-            Box(Modifier.weight(1f).clip(RoundedCornerShape(11.dp))
-                .background(if (active) Color.White else Color.Transparent)
-                .selectable(active, role = Role.RadioButton, onClick = { choose(i) })
-                .heightIn(min = 42.dp).padding(horizontal = 3.dp, vertical = 6.dp),
-                contentAlignment = Alignment.Center) {
-                Text(label, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                    fontSize = 14.sp, color = if (active) accent else Muted, textAlign = TextAlign.Center)
+    val measurer = rememberTextMeasurer()
+    val style = LocalTextStyle.current.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold)
+    val inset = 3.dp
+    BoxWithConstraints(Modifier.fillMaxWidth().selectableGroup().background(Mist, RoundedCornerShape(14.dp)).padding(4.dp)) {
+        // Reserve the selected width for every option so a tap never moves the next target.
+        val widest = labels.maxOf { measurer.measure(it, style, softWrap = false).size.width }
+        val cellWidth = widest + 2 * with(LocalDensity.current) { inset.roundToPx() }
+        val columns = (constraints.maxWidth / cellWidth).coerceIn(1, labels.size)
+        FlowRow(Modifier.fillMaxWidth(), maxItemsInEachRow = columns) {
+            labels.forEachIndexed { i, label ->
+                val active = i == selected
+                Box(Modifier.weight(1f).clip(RoundedCornerShape(11.dp))
+                    .background(if (active) Color.White else Color.Transparent)
+                    .selectable(active, role = Role.RadioButton, onClick = { choose(i) })
+                    .heightIn(min = 42.dp).padding(horizontal = inset, vertical = 6.dp),
+                    contentAlignment = Alignment.Center) {
+                    Text(label, style = style, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                        color = if (active) accent else Muted, textAlign = TextAlign.Center)
+                }
             }
         }
     }
@@ -72,8 +83,10 @@ import java.time.format.DateTimeFormatter
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick)
         .heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Rounded.CalendarMonth, null, tint = Muted, modifier = Modifier.size(20.dp))
-        Text(label, Modifier.padding(start = 8.dp, end = 10.dp), color = Ink, fontSize = 15.sp)
-        Text(value, Modifier.weight(1f), textAlign = TextAlign.End, color = Muted, fontSize = 14.sp)
+        FlowRow(Modifier.weight(1f).padding(start = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(label, Modifier.padding(end = 10.dp), color = Ink, fontSize = 15.sp)
+            Text(value, color = Muted, fontSize = 14.sp)
+        }
         Icon(Icons.Rounded.ChevronRight, null, tint = Muted)
     }
 }
