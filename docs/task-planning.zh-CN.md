@@ -1,28 +1,28 @@
 # DayLoop 任务规划开发与分支管理
 
-**最后更新** 2026-12-29 · **当前进度** 分阶段功能场景累计通过 30/30 项。[第五轮专项联合验收](#第五轮专项联合验收)通过，修复版 Debug 在模拟器上 16 次冷启动均无 ANR。五轮验收修复和证据已整理到个人 Fork 的 F 分支，详见[进度日志](#进度日志)。**下一步** 等待 A 的 [PR #6](https://github.com/jack01930/Dayloop/pull/6) 合并，再按 B～F 的顺序整理基线、复测和发起 PR。
+**最后更新** 2026-12-29 · **当前进度** 分阶段功能场景累计通过 30/30 项，[第五轮专项联合验收](#第五轮专项联合验收)通过。六个阶段均已向源仓库提交 PR。A 待审核，B～F 均为 Draft，关联的 Issue 保持开放。**下一步** 等待 [#6](https://github.com/jack01930/Dayloop/pull/6) 合并，随后核对 [#8](https://github.com/jack01930/Dayloop/pull/8) 的差异并复测，再转为正式评审。
 
 [开发分工](#开发分工) · [分支与交付](#分支与交付) · [验收清单](#验收清单) · [构建与回归](#构建与回归) · [进度日志](#进度日志)
 
 ## 进度总览
 
-按 [#2 任务体系][i2] → [#5 任务管理][i5] → [#3 日历规划][i3] → [#4 快捷添加][i4] 的顺序推进。四项需求分成六个开发分支和六个 PR，最后做一次联合验收。A～F 是计划代号，PR 创建后在表中填写实际链接。
+按 [#2 任务体系][i2] → [#5 任务管理][i5] → [#3 日历规划][i3] → [#4 快捷添加][i4] 的顺序推进。可并行预审，按 [#6](https://github.com/jack01930/Dayloop/pull/6) → [#8](https://github.com/jack01930/Dayloop/pull/8) → [#9](https://github.com/jack01930/Dayloop/pull/9) → [#10](https://github.com/jack01930/Dayloop/pull/10) → [#11](https://github.com/jack01930/Dayloop/pull/11) → [#12](https://github.com/jack01930/Dayloop/pull/12) 的顺序合并。
 
 | 阶段 | Issue | 交付内容 | 计划分支 | 人日 | 状态 | PR 或验收记录 |
 | --- | --- | --- | --- | ---: | --- | --- |
 | A | [#2][i2] | 数据库升级与迁移 | `feat/2-task-schema-zsj` | 1～2 | 待审核 | [PR #6](https://github.com/jack01930/Dayloop/pull/6) · [验证记录](#进度日志) |
-| B | [#2][i2] | 排期与完成规则 | `feat/2-task-scheduling-zsj` | 2～3 | 已推送，等待 A 合并 | [63036b7](https://github.com/luke01930/Dayloop/commit/63036b700674131b355dad49dabb80352acd7f3b) · [PR 草稿](#阶段-b-的-pr-草稿) |
-| C | [#2][i2] | 任务表单与双环 | `feat/2-task-form-zsj` | 1～2 | 已推送，等待 B 合并 | [e01c6fd](https://github.com/luke01930/Dayloop/commit/e01c6fd7db3d821bec193dd5e16e706f06c54dcf) · [PR 草稿](#阶段-c-的-pr-草稿) |
-| D | [#5][i5] | 任务管理与范围编辑 | `feat/5-task-management-zsj` | 2～3 | 已推送，等待 C 合并 | [b9aa078](https://github.com/luke01930/Dayloop/commit/b9aa078ae12725e19df907d499d8d6b2b4060261) · [PR 草稿](#阶段-d-的-pr-草稿) |
-| E | [#3][i3] | 日历与未来规划 | `feat/3-calendar-planning-zsj` | 2～3 | 已推送，等待 D 合并 | [b24a8b9](https://github.com/luke01930/Dayloop/commit/b24a8b904dd59173058ab68c53b76a9e7de7dcfd) · [PR 草稿](#阶段-e-的-pr-草稿) |
-| F | [#4][i4] | 快捷添加与连续创建 | `feat/4-quick-add-zsj` | 1～2 | 已推送，等待 E 合并 | [功能及修复](https://github.com/luke01930/Dayloop/compare/b24a8b904dd59173058ab68c53b76a9e7de7dcfd...7b7b891824e917022d0402b73244bb6e48a82939) · [验收记录](#第五轮专项联合验收) · [PR 草稿](#阶段-f-的-pr-草稿) |
+| B | [#2][i2] | 排期与完成规则 | `feat/2-task-scheduling-zsj` | 2～3 | Draft，依赖 [#6](https://github.com/jack01930/Dayloop/pull/6) | [PR #8](https://github.com/jack01930/Dayloop/pull/8) · [阶段差异与验证](#阶段-b-的-pr-草稿) |
+| C | [#2][i2] | 任务表单与双环 | `feat/2-task-form-zsj` | 1～2 | Draft，依赖 [#8](https://github.com/jack01930/Dayloop/pull/8) | [PR #9](https://github.com/jack01930/Dayloop/pull/9) · [阶段差异与验证](#阶段-c-的-pr-草稿) |
+| D | [#5][i5] | 任务管理与范围编辑 | `feat/5-task-management-zsj` | 2～3 | Draft，依赖 [#9](https://github.com/jack01930/Dayloop/pull/9) | [PR #10](https://github.com/jack01930/Dayloop/pull/10) · [阶段差异与验证](#阶段-d-的-pr-草稿) |
+| E | [#3][i3] | 日历与未来规划 | `feat/3-calendar-planning-zsj` | 2～3 | Draft，依赖 [#10](https://github.com/jack01930/Dayloop/pull/10) | [PR #11](https://github.com/jack01930/Dayloop/pull/11) · [阶段差异与验证](#阶段-e-的-pr-草稿) |
+| F | [#4][i4] | 快捷添加与连续创建 | `feat/4-quick-add-zsj` | 1～2 | Draft，依赖 [#11](https://github.com/jack01930/Dayloop/pull/11) | [PR #12](https://github.com/jack01930/Dayloop/pull/12) · [阶段差异与验证](#阶段-f-的-pr-草稿) |
 | 联合验收 | 全部 | 30 项场景与专项回归 | `feat/4-quick-add-zsj` | 1～2 | 已验收 | [第五轮记录](#第五轮专项联合验收) · 模拟器 Debug 冷启动 16/16 无 ANR |
 
 预计 **10～17 人日**，不含等待上游审核的时间。功能可作为 1.4.0 候选范围，版本号和发布安排由维护者决定。
 
 **更新方法**
 
-1. 开始或交付某个阶段时，更新表中的状态、PR 链接和文首的当前进度、下一步及日期。可用状态为待开发、开发中、待审核、待合并、已合并、受阻、已验收。
+1. 开始或交付某个阶段时，更新表中的状态、PR 链接和文首的当前进度、下一步及日期。可用状态为待开发、开发中、Draft、待审核、待合并、已合并、受阻、已验收。
 2. 每条验收场景有独立编号。实测通过后将 `[ ]` 改为 `[x]`，在[进度日志](#进度日志)记录编号、验证版本和证据。未执行或受阻的场景保留为空，写明原因。
 3. PR 合并和功能验收分别跟踪。后续阶段才能验证的场景继续保留，回归失败时重新打开对应勾选项。
 
@@ -158,12 +158,14 @@
 
 制定计划时上游为 [1.3.0 · 9ed9fa0](https://github.com/jack01930/Dayloop/commit/9ed9fa082f67b86bae75cf81b4151afded18a553)，PR #1 尚未合并。开工时重新核对最新基线。若该修复随后合入，重点复查 `MainActivity.kt` 中保存选中日期、归档任务 ID 的逻辑，避免重复移植。计划文档的提交也应与 PR #1 分开。
 
-### 串行依赖与独立 PR
+### 并行预审与串行合并
+
+B～F 均从个人 Fork 的阶段分支向 `jack01930/Dayloop:main` 发起 Draft PR。前置阶段尚未合并时，GitHub 的 Files changed 会包含前置改动。预审请使用各 PR 顶部的单阶段对比链接。这些链接固定在提交时的版本，调整基线后同步更新。
 
 1. **开分支**。从最新 `upstream/main` 创建 A。后续阶段若前置 PR 已合并，同样从最新上游开始。若仍在评审，可从前一阶段分支继续开发，在日志记录分叉时的父分支、提交 SHA 和依赖 PR。
 2. **开发**。遵循 `feat/<编号>-<功能>-zsj`，独立缺陷使用 `fix/<描述>`。按逻辑提交，沿用英文 `feat:`、`fix:`、`test:`、`docs:` 前缀。每个阶段都应能独立构建、运行和评审。
 3. **整理依赖**。前置 PR 合并后，获取最新上游。尤其在 squash 合并后，先保留旧分支尖端和分叉点，再用 `git rebase --onto upstream/main <原分叉点SHA> <当前功能分支>` 仅重放本阶段提交。若还有下游依赖，按父子顺序逐层更新基线。已发布分支改写历史前先核对协作者提交，必要时使用 `--force-with-lease`。
-4. **提交评审**。检查 `git log --oneline upstream/main..HEAD` 和 `git diff --stat upstream/main...HEAD`，确认只有本阶段改动。重新执行构建与相关回归，再从个人 Fork 发起面向上游 `main` 的 PR。写明影响范围、依赖、验证结果、未验证项和截图。
+4. **转为正式评审**。前置 PR 合并后，检查 `git log --oneline upstream/main..HEAD` 和 `git diff --stat upstream/main...HEAD`，确认只剩本阶段改动。重新执行构建与相关回归，更新原 Draft PR 的差异链接、验证结果、未验证项和截图，再转为 Ready for review。
 5. **合并与清理**。等待维护者批准。合并后同步主分支，确认下游分支已完成基线调整，再清理已合并且无依赖的功能分支。无需长期 `develop`。如需提前联测，使用临时 `test/task-planning-zsj`，不将其作为正式 PR 来源。
 
 ### PR 标题与 Issue 关联
@@ -172,16 +174,16 @@
 | --- | --- | --- |
 | A | `feat: introduce task scheduling schema and migrate existing plans` | `Refs #2` |
 | B | `feat: implement date-based task scheduling and completion rules` | `Refs #2` |
-| C | `feat: unify task creation and scheduling options` | `Refs #2`，全部验收后关闭 |
+| C | `feat: unify task creation and scheduling options` | `Refs #2`，保持开放 |
 | D | `feat: manage task lifecycle and scoped schedule changes` | `Refs #5`，E、F 已补验 |
 | E | `feat: support future planning and task history in calendar` | `Refs #3`，F 已补验 |
-| F | `feat: add date-aware quick task creation and continuous entry` | `Refs #4`，全部验收后关闭 |
+| F | `feat: add date-aware quick task creation and continuous entry` | `Refs #4`，保持开放 |
 
-对应 Issue 的全部场景通过后，才在最后一个相关 PR 中使用 `Closes #编号`。若 PR 已合并，在 Issue 中补充验证记录后再关闭。跨阶段场景可在同一次联合测试中验证，分别更新对应的勾选项。
+本轮所有 PR 均使用 `Refs` 引用源仓库 Issue。功能验收、PR 合并和 Issue 关闭分别跟踪，暂不关闭 Issue，也不设置合并时自动关闭。
 
 ### 阶段 B 的 PR 草稿
 
-目标为 `jack01930/Dayloop:main`。以下为文档草稿，尚未向上游发起 PR。[仅查看 B 的差异](https://github.com/luke01930/Dayloop/compare/964f711fa06eb80e06d267820a202c139f14f611...63036b700674131b355dad49dabb80352acd7f3b)。A 合并后先核对合并方式和差异，按需调整基线，复测后更新下方验证结果。
+[Draft PR #8](https://github.com/jack01930/Dayloop/pull/8) 依赖 [#6](https://github.com/jack01930/Dayloop/pull/6)，原分叉点为 `964f711fa06eb80e06d267820a202c139f14f611`。[仅查看 B 的差异](https://github.com/luke01930/Dayloop/compare/964f711fa06eb80e06d267820a202c139f14f611...63036b700674131b355dad49dabb80352acd7f3b)。
 
 **feat: implement date-based task scheduling and completion rules**
 
@@ -198,7 +200,7 @@
 
 ### 阶段 C 的 PR 草稿
 
-目标为 `jack01930/Dayloop:main`。以下为文档草稿，尚未向上游发起 PR。[仅查看 C 的差异](https://github.com/luke01930/Dayloop/compare/63036b700674131b355dad49dabb80352acd7f3b...e01c6fd7db3d821bec193dd5e16e706f06c54dcf)。B 合并后以原分叉点 `63036b700674131b355dad49dabb80352acd7f3b` 核对提交范围，按需调整基线。提交前复测并补充 B 的 PR 链接。
+[Draft PR #9](https://github.com/jack01930/Dayloop/pull/9) 依赖 [#8](https://github.com/jack01930/Dayloop/pull/8)，原分叉点为 `63036b700674131b355dad49dabb80352acd7f3b`。[仅查看 C 的差异](https://github.com/luke01930/Dayloop/compare/63036b700674131b355dad49dabb80352acd7f3b...e01c6fd7db3d821bec193dd5e16e706f06c54dcf)。
 
 **feat: unify task creation and scheduling options**
 
@@ -213,13 +215,13 @@
 > - Built both debug APKs with JDK 21. Lint reported 0 errors and 10 existing warnings.
 > - Ran PlanChecks on Android 12 (API 31), including form transitions, progress totals, historical backfill, stale edits and record protection.
 > - Checked the English and Chinese screens. Saved a custom task spanning December and January, reopened it and verified that removing its effective completion date was blocked.
-> - Ending an open schedule and editing a subset of dates are planned for phase D. Calendar navigation and quick entry will follow in phases E and F.
+> - Phase D covers end dates and scoped edits. Calendar navigation and quick entry are covered by phases E and F.
 >
 > **Screenshots** · [Task form](https://github.com/luke01930/Dayloop/blob/e01c6fd7db3d821bec193dd5e16e706f06c54dcf/docs/images/en-edit.png) · [Today](https://github.com/luke01930/Dayloop/blob/e01c6fd7db3d821bec193dd5e16e706f06c54dcf/docs/images/en-today.png) · [中文表单](https://github.com/luke01930/Dayloop/blob/e01c6fd7db3d821bec193dd5e16e706f06c54dcf/docs/images/zh-edit.png) · [今日双环](https://github.com/luke01930/Dayloop/blob/e01c6fd7db3d821bec193dd5e16e706f06c54dcf/docs/images/zh-today.png)
 
 ### 阶段 D 的 PR 草稿
 
-目标为 `jack01930/Dayloop:main`。以下为文档草稿，尚未向上游发起 PR。[仅查看 D 的差异](https://github.com/luke01930/Dayloop/compare/e01c6fd7db3d821bec193dd5e16e706f06c54dcf...b9aa078ae12725e19df907d499d8d6b2b4060261)。C 合并后按原分叉点 `e01c6fd7db3d821bec193dd5e16e706f06c54dcf` 核对差异，按需调整基线，复测并补充 C 的 PR 链接。
+[Draft PR #10](https://github.com/jack01930/Dayloop/pull/10) 依赖 [#9](https://github.com/jack01930/Dayloop/pull/9)，原分叉点为 `e01c6fd7db3d821bec193dd5e16e706f06c54dcf`。[仅查看 D 的差异](https://github.com/luke01930/Dayloop/compare/e01c6fd7db3d821bec193dd5e16e706f06c54dcf...b9aa078ae12725e19df907d499d8d6b2b4060261)。
 
 **feat: manage task lifecycle and scoped schedule changes**
 
@@ -233,13 +235,13 @@
 >
 > - Built the debug and Android test APKs with JDK 21. Lint reported 0 errors and 10 existing warnings.
 > - Ran PlanChecks on Android 12 (API 31). Coverage includes upgrades from Room v1 and v2, scoped edits, sparse schedules, inclusive end dates, archive and restore, deletion safeguards and preservation of notes and attachments.
-> - Checked the English and Chinese management and editing screens. Calendar entry and zero-count display still need phase E verification. Continuous quick entry needs phase F verification.
+> - Checked the English and Chinese management and editing screens. Phase E covers calendar entry and zero counts. Phase F covers continuous quick entry.
 >
 > **Screenshots** · [Task filters](https://github.com/luke01930/Dayloop/blob/b9aa078ae12725e19df907d499d8d6b2b4060261/docs/images/en-tasks.png) · [Edit scope](https://github.com/luke01930/Dayloop/blob/b9aa078ae12725e19df907d499d8d6b2b4060261/docs/images/en-edit.png) · [任务筛选](https://github.com/luke01930/Dayloop/blob/b9aa078ae12725e19df907d499d8d6b2b4060261/docs/images/zh-tasks.png) · [范围编辑](https://github.com/luke01930/Dayloop/blob/b9aa078ae12725e19df907d499d8d6b2b4060261/docs/images/zh-edit.png)
 
 ### 阶段 E 的 PR 草稿
 
-目标为 `jack01930/Dayloop:main`。以下为文档草稿，尚未向上游发起 PR。[仅查看 E 的差异](https://github.com/luke01930/Dayloop/compare/b9aa078ae12725e19df907d499d8d6b2b4060261...b24a8b904dd59173058ab68c53b76a9e7de7dcfd)。D 合并后按原分叉点 `b9aa078ae12725e19df907d499d8d6b2b4060261` 核对差异，按需调整基线，检查 PR #1 的恢复逻辑是否已合入，复测并补充 D 的 PR 链接。
+[Draft PR #11](https://github.com/jack01930/Dayloop/pull/11) 依赖 [#10](https://github.com/jack01930/Dayloop/pull/10)，原分叉点为 `b9aa078ae12725e19df907d499d8d6b2b4060261`。[仅查看 E 的差异](https://github.com/luke01930/Dayloop/compare/b9aa078ae12725e19df907d499d8d6b2b4060261...b24a8b904dd59173058ab68c53b76a9e7de7dcfd)。核对 [#1](https://github.com/jack01930/Dayloop/pull/1) 的合并情况，避免重复引入日期与归档任务恢复逻辑。
 
 **feat: support future planning and task history in calendar**
 
@@ -254,13 +256,13 @@
 > - Built the debug and Android test APKs with JDK 21. Lint reported 0 errors and 10 existing warnings.
 > - Ran PlanChecks on Android 12 (API 31). Calendar checks cover year boundaries, leap day, past progress, early completion, scoped edits, zero counts, shared undo and simulated date changes.
 > - Checked both languages, created and edited a January task from December, and verified that the selected leap day and archived task details were restored after process death.
-> - Phase F will add the bottom quick-entry button and verify its date across a real midnight rollover and process recreation.
+> - Phase F covers the quick-entry button, midnight rollover and process recreation.
 >
 > **Screenshots** · [Calendar](https://github.com/luke01930/Dayloop/blob/b24a8b904dd59173058ab68c53b76a9e7de7dcfd/docs/images/en-history.png) · [Today](https://github.com/luke01930/Dayloop/blob/b24a8b904dd59173058ab68c53b76a9e7de7dcfd/docs/images/en-today.png) · [日历](https://github.com/luke01930/Dayloop/blob/b24a8b904dd59173058ab68c53b76a9e7de7dcfd/docs/images/zh-history.png) · [今日双环](https://github.com/luke01930/Dayloop/blob/b24a8b904dd59173058ab68c53b76a9e7de7dcfd/docs/images/zh-today.png)
 
 ### 阶段 F 的 PR 草稿
 
-目标为 `jack01930/Dayloop:main`。当前为文档草稿，等待 E 合并。[F 功能与修复差异](https://github.com/luke01930/Dayloop/compare/b24a8b904dd59173058ab68c53b76a9e7de7dcfd...7b7b891824e917022d0402b73244bb6e48a82939)以 E 的 `b24a8b904dd59173058ab68c53b76a9e7de7dcfd` 为分叉点，包含首次实现和三项修复。验收证据 [c2c8a76](https://github.com/luke01930/Dayloop/commit/c2c8a76437e375232b0226e1c434a4b4097fe23e) 与开发计划单独提交。E 合并后重新核对基线和范围，复测并补充依赖 PR 链接。当前以 `Refs #4` 关联，保持 Issue 开放。
+[Draft PR #12](https://github.com/jack01930/Dayloop/pull/12) 依赖 [#11](https://github.com/jack01930/Dayloop/pull/11)，原分叉点为 `b24a8b904dd59173058ab68c53b76a9e7de7dcfd`。[F 功能与修复](https://github.com/luke01930/Dayloop/compare/b24a8b904dd59173058ab68c53b76a9e7de7dcfd...7b7b891824e917022d0402b73244bb6e48a82939) · [创建 PR 时的完整差异](https://github.com/luke01930/Dayloop/compare/b24a8b904dd59173058ab68c53b76a9e7de7dcfd...7d93d0f1062d1cfd1717823aa09e0e74e171b1fa) · [验收证据](#第五轮专项联合验收)。
 
 **feat: add date-aware quick task creation and continuous entry**
 
@@ -602,6 +604,7 @@ adb shell am instrument -w io.github.jack01930.dayloop.dev.test/io.github.jack01
 | 2026-12-29 | F · Perfetto 冷启动排查 | 本地工作区 | 单核加压复现 3/3 次焦点超时，改为直接映射 Debug DEX 后同条件 0/3 次超时 | [逐次指标](acceptance/round-5/startup.csv) · Release 配置未变 |
 | 2026-12-29 | 联合验收 · 第五轮 | Debug APK `09635A79308E…` · API 31 | 16 次冷启动无 ANR。构建、Lint、PlanChecks、草稿恢复、跨年编辑、大库与连续创建通过 | **通过（模拟器）**。[第五轮记录](#第五轮专项联合验收) · 关注高负载下完整绘制耗时 |
 | 2026-12-29 | F · 联合验收修复与交付 | 界面 [a2c01bd](https://github.com/luke01930/Dayloop/commit/a2c01bd3b82969dd9db58a06b58932471080f2bc) · 启动 [03eaa75](https://github.com/luke01930/Dayloop/commit/03eaa75adc547adfb12e0819bca1b5e78adc2d58) · Debug DEX [7b7b891](https://github.com/luke01930/Dayloop/commit/7b7b891824e917022d0402b73244bb6e48a82939) · 验收证据 [c2c8a76](https://github.com/luke01930/Dayloop/commit/c2c8a76437e375232b0226e1c434a4b4097fe23e) | 在 `a6b9018` 上按逻辑拆分提交。交付前重跑两个 APK 构建及 Lint，0 错误、10 条既有警告。Debug APK 哈希与第五轮一致，沿用该轮 PlanChecks 和模拟器结果 | 上游 `main` 仍为 `9ed9fa0`，PR #6 未合并。已更新 [F 草稿](#阶段-f-的-pr-草稿)，等待 E 合并后再提交上游 |
+| 2026-12-29 | B～F · 提交 Draft PR | [#6](https://github.com/jack01930/Dayloop/pull/6) → [#8](https://github.com/jack01930/Dayloop/pull/8) → [#9](https://github.com/jack01930/Dayloop/pull/9) → [#10](https://github.com/jack01930/Dayloop/pull/10) → [#11](https://github.com/jack01930/Dayloop/pull/11) → [#12](https://github.com/jack01930/Dayloop/pull/12) | 向源仓库 `main` 提交 5 个 Draft PR。B、C 关联 [#2][i2]，D 关联 [#5][i5]，E 关联 [#3][i3]，F 关联 [#4][i4]。逐项核对分支、依赖和单阶段对比链接 | 可并行预审，按依赖逐个整理基线、复测并转为正式评审。Issue 均保持开放 |
 
 [i2]: https://github.com/jack01930/Dayloop/issues/2
 [i5]: https://github.com/jack01930/Dayloop/issues/5
