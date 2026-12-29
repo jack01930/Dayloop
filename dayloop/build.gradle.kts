@@ -29,6 +29,12 @@ android {
         proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
     }
 }
+androidComponents {
+    onVariants(selector().withBuildType("debug")) { variant ->
+        // Let ART map the large, unshrunk debug DEX files before the first window gets focus.
+        variant.packaging.dex.useLegacyPackaging.set(false)
+    }
+}
 kotlin { jvmToolchain(21); compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 kapt { arguments { arg("room.schemaLocation", file("schemas").absolutePath) } }
 dependencies {
