@@ -9,25 +9,75 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.*
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.room.Room
 import java.time.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 
-class PlanModel(private val app:Application):AndroidViewModel(app) {
+class PlanModel(private val app:Application, private val savedState: SavedStateHandle):AndroidViewModel(app) {
     private val repository by lazy {
-        PlanRepository(Room.databaseBuilder(app,PlanDb::class.java,"dayloop.db").build(),::localizedString)
+        val db=Room.databaseBuilder(app,PlanDb::class.java,"dayloop.db")
+            .addMigrations(MIGRATION_1_2)
+            .build()
+        PlanRepository(db,::localizedString)
     }
     private fun localizedString(id:Int):String =
         app.inLanguage(languageFor(app.resources.configuration.locales[0])).getString(id)
     @OptIn(ExperimentalCoroutinesApi::class)
     private val worker=Dispatchers.IO.limitedParallelism(1)
     val page=MutableStateFlow<Page?>(null)
-    var selected:Long?=null
-    var archivedId:Long?=null
+    val selected: Long? get() = savedState["selected"]
+    private val archivedId: Long? get() = savedState["archivedId"]
+    private var navigation = 0L
+    var loading by mutableStateOf(false)
+        private set
+    var undo by mutableStateOf<UndoPreview?>(null)
+        private set
+
+    fun toggle(entry: Entry) {
+        if (loading || undo != null) return
+        val target = navigation
+        var preview: UndoPreview? = null
+        run(after = { if (navigation == target) undo = preview }) {
+            preview = setCompleted(entry.task, entry.day, !entry.done)
+        }
+    }
+
+    fun finishUndo(confirm: Boolean) {
+        val request = undo ?: return
+        undo = null
+        if (confirm) run { confirmUndo(request) }
+    }
     var error by mutableStateOf("")
     var retry:(()->Unit)?=null
+    var savingTask by mutableStateOf(false)
+        private set
+
+    private fun mediaDays(id: Long) = attachmentDays(app.noBackupFilesDir, id)
+
+    internal suspend fun loadPlan(id: Long): PlanEditor? = withContext(worker) {
+        try {
+            repository.openPlan(id, ::mediaDays)
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            null
+        }
+    }
+
+    internal fun submitChange(request: PlanChange, undo: UndoPreview?, after: () -> Unit) =
+        submit(after) { applyPlan(request, undo, ::mediaDays) }
+
+    internal fun submitNew(task: Task, spec: ScheduleSpec, completedDay: Long?, after: () -> Unit) =
+        submit(after) { createScheduled(task, spec, completedDay) }
+
+    private fun submit(after: () -> Unit, work: PlanRepository.() -> Unit) {
+        if (savingTask) return
+        savingTask = true
+        run(after, { savingTask = false }, work)
+    }
+
     private var editing:Pair<Long,Long>?=null
     fun focus(e:Entry,active:Boolean) {
         val key=e.day to e.task
@@ -41,25 +91,32 @@ class PlanModel(private val app:Application):AndroidViewModel(app) {
     init { refresh() }
     fun show(date:Long?=null,archive:Long?=null) {
         editing=null
-        selected=date
-        archivedId=archive
+        undo=null
+        navigation++
+        loading=true
+        savedState["selected"]=date
+        savedState["archivedId"]=archive
         refresh()
     }
     fun refresh() = run { }
-    fun run(after:()->Unit={}, work:PlanRepository.()->Unit) {
+    fun run(after:()->Unit={}, finished:()->Unit={}, work:PlanRepository.()->Unit) {
         val date=selected ?: editing?.first
         val archive=archivedId
+        val target=navigation
         viewModelScope.launch(worker) {
             val result=runCatching { repository.work() }
             val state=runCatching { repository.read(date,archive) }
             withContext(Dispatchers.Main.immediate) {
+                finished()
+                if (target != navigation) return@withContext
+                loading=false
                 state.getOrNull()?.let { page.value=it }
                 val failure=result.exceptionOrNull() ?: state.exceptionOrNull()
                 if(failure!=null) {
                     error=(failure as? IllegalArgumentException)?.message ?: localizedString(R.string.storage)
                     retry=if(failure is IllegalArgumentException) null else if(result.isSuccess) {
                         { run(after) {} }
-                    } else { { run(after,work) } }
+                    } else { { run(after,finished,work) } }
                 } else after()
             }
         }

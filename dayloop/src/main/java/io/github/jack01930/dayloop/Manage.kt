@@ -18,6 +18,8 @@ import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import java.time.*
@@ -49,7 +51,7 @@ import kotlinx.coroutines.delay
         listOf(true,false).forEach { daily ->
             val c=if(daily) Coral else Purple
             Column(Modifier.weight(1f).background(c.copy(.11f),rounded).padding(16.dp)) {
-                Text(if(daily) tr(R.string.habits) else tr(R.string.goals),color=Ink)
+                Text(tr(if(daily) R.string.daily_repeat else R.string.custom_dates),color=Ink)
                 Text(active.count { it.daily==daily }.toString(),fontSize=32.sp,fontWeight=FontWeight.Black)
             }
         }
@@ -66,10 +68,59 @@ import kotlinx.coroutines.delay
         }
     }
 }
-@Composable fun ColumnScope.TaskList(p:Page,vm:PlanModel,go:(String,Long)->Unit) {
+@Composable fun ColumnScope.TaskList(
+    p: Page, vm: PlanModel, archived: Boolean, go: (String, Long) -> Unit, confirm: (Task) -> Unit
+) {
+    var status by rememberSaveable { mutableStateOf(if (archived) PlanStatus.ARCHIVED else PlanStatus.ACTIVE) }
+    var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableIntStateOf(0) }
-    val rows=p.tasks.filter { !it.archived && (filter==0 || it.daily==(filter==1)) }
-    val list=rememberLazyListState()
+    var menu by remember { mutableStateOf(false) }
+    val types = listOf(tr(R.string.all_times), tr(R.string.daily_repeat), tr(R.string.custom_dates))
+    val rows = remember(p, status, query, filter) {
+        p.filteredTasks(status, query, when (filter) { 1 -> true; 2 -> false; else -> null })
+    }
+    val records = status == PlanStatus.ARCHIVED || status == PlanStatus.ENDED
+    Segments(listOf(tr(R.string.plan_active), tr(R.string.upcoming), tr(R.string.ended), tr(R.string.archived)),
+        status.ordinal, Color(0xFFB93642)) { status = PlanStatus.entries[it] }
+    OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(),
+        placeholder = { Text(tr(R.string.search_tasks)) }, singleLine = true, shape = rounded,
+        leadingIcon = { Icon(Icons.Rounded.Search, null) },
+        trailingIcon = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (query.isNotEmpty()) IconButton({ query = "" }) {
+                    Icon(Icons.Rounded.Close, tr(R.string.clear_search))
+                }
+                Box {
+                    TextButton({ menu = true }) {
+                        Text(types[filter])
+                        Icon(Icons.Rounded.ArrowDropDown, null)
+                    }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        types.forEachIndexed { index, label ->
+                            DropdownMenuItem({ Text(label) }, { filter = index; menu = false },
+                                trailingIcon = { if (index == filter) Icon(Icons.Rounded.Check, null) })
+                        }
+                    }
+                }
+            }
+        })
+    if (rows.isEmpty()) {
+        Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
+            Text(tr(R.string.no_matches), color = Muted)
+        }
+    } else key(status, filter, query) {
+        TaskRows(p, vm, rows, records, go, confirm)
+    }
+    Button({go(if(filter==2) "newCustom" else "task",0)},Modifier.fillMaxWidth().height(50.dp),shape=rounded) {
+        Text(tr(R.string.add_task))
+    }
+}
+
+@Composable private fun ColumnScope.TaskRows(
+    p: Page, vm: PlanModel, rows: List<Task>, records: Boolean, go: (String, Long) -> Unit, confirm: (Task) -> Unit
+) {
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    val list = rememberLazyListState()
     var dragged by remember { mutableStateOf<Long?>(null) }
     var pointer by remember { mutableFloatStateOf(0f) }
     var destination by remember { mutableIntStateOf(-1) }
@@ -83,11 +134,6 @@ import kotlinx.coroutines.delay
             val speed=when { pointer<100 -> -22f; pointer>edge-100 -> 22f; else -> 0f }
             if(speed!=0f) { list.scrollBy(speed); target() }
             delay(20)
-        }
-    }
-    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-        listOf(tr(R.string.all),tr(R.string.habits),tr(R.string.goals)).forEachIndexed { i,s ->
-            FilterChip(filter==i,{filter=i},{Text(s)})
         }
     }
     // A separate strip owns the drag, even when the source row scrolls out.
@@ -117,21 +163,25 @@ import kotlinx.coroutines.delay
                 Row(Modifier.fillMaxWidth().clip(rounded).background(if(i==destination) Pink else Color.White)
                     .then(if(i==destination) Modifier.border(2.dp,Coral,rounded) else Modifier),
                     verticalAlignment=Alignment.CenterVertically) {
-                    Row(Modifier.weight(1f).clickable { go("task",t.id) }.padding(12.dp),verticalAlignment=Alignment.CenterVertically) {
+                    Row(Modifier.weight(1f).clickable {
+                        focus.clearFocus()
+                        go(if (records) "timeline" else "task", t.id)
+                    }.padding(12.dp),verticalAlignment=Alignment.CenterVertically) {
                         Badge(p.groups.first { it.id==t.category }.color,t.icon)
                         Column(Modifier.padding(start=10.dp)) {
                             Text(t.title,fontWeight=FontWeight.Bold)
-                            Text(if(t.daily) tr(R.string.reset) else tr(R.string.carry),fontSize=13.sp,color=Muted)
+                            p.schedules[t.id]?.let { Text(scheduleSummary(it),fontSize=13.sp,color=Muted) }
+                            if (records) Text(tr(R.string.records), fontSize=13.sp, color=Muted)
                         }
                     }
-                    Icon(Icons.Rounded.DragIndicator,tr(R.string.drag),Modifier.width(56.dp),tint=Muted)
+                    if (records) IconButton({ confirm(t) }, enabled = !p.locked) {
+                        Icon(if (t.archived) Icons.Rounded.Unarchive else Icons.Rounded.Archive,
+                            tr(if (t.archived) R.string.restore else R.string.archive_task), tint=Muted)
+                    } else Icon(Icons.Rounded.DragIndicator,tr(R.string.drag),Modifier.width(56.dp),tint=Muted)
                 }
             }
         }
-        Box(dragStrip.align(Alignment.CenterEnd))
-    }
-    Button({go(if(filter==2) "newGoal" else "task",0)},Modifier.fillMaxWidth().height(50.dp),shape=rounded) {
-        Text(if(filter==2) tr(R.string.add_goal) else tr(R.string.add_task))
+        if (!records) Box(dragStrip.align(Alignment.CenterEnd))
     }
 }
 @Composable fun Picker(selected:Int,choose:(Int)->Unit) {
@@ -148,63 +198,73 @@ import kotlinx.coroutines.delay
         }
     }
 }
-@Composable fun TaskForm(p:Page,id:Long,vm:PlanModel,defaultDaily:Boolean,back:()->Unit,archive:(Task)->Unit) {
-    val original=p.tasks.find { it.id==id } ?: Task(title="",detail="",category=p.groups.first().id,icon=0,daily=defaultDaily)
-    var editedTitle by rememberSaveable { mutableStateOf<String?>(null) }
-    var editedDetail by rememberSaveable { mutableStateOf<String?>(null) }
-    val title=editedTitle ?: original.title
-    val detail=editedDetail ?: original.detail
-    var group by rememberSaveable { mutableLongStateOf(original.category) }
-    var icon by rememberSaveable { mutableIntStateOf(original.icon) }
-    var daily by rememberSaveable { mutableStateOf(original.daily) }
-    var picking by rememberSaveable { mutableStateOf(false) }
-    var categories by remember { mutableStateOf(false) }
-    val c=p.groups.first { it.id==group }
-    Heading(if(id==0L) tr(R.string.new_task) else tr(R.string.edit_task),back) {
+@Composable fun TaskForm(p: Page, id: Long, vm: PlanModel, defaultDaily: Boolean, back: () -> Unit,
+    calendarDay: Long? = null, archive: (Task) -> Unit) {
+    if (id != 0L) {
+        EditPlan(p, id, vm, back, archive, selectedDay = calendarDay)
+        return
+    }
+    val blank = Task(title = "", detail = "", category = p.groups.first().id, icon = 0, daily = defaultDaily)
+    var form by rememberSaveable {
+        val schedule = calendarDay?.let { calendarDraft(it, p.now) }
+            ?: ScheduleDraft(if (defaultDaily) DateMode.DAILY else DateMode.SINGLE, p.now)
+        mutableStateOf(TaskDraft(blank.category, blank.icon, schedule = schedule))
+    }
+    Heading(tr(R.string.new_task), back) {
         Spacer(Modifier.weight(1f))
-        TextButton({
-            val stored=vm.page.value?.tasks?.find { it.id==id } ?: original
-            val updated=stored.copy(title=editedTitle ?: stored.title,detail=editedDetail ?: stored.detail,category=group,icon=icon,daily=daily)
-            vm.run(back) { save(updated) }
-        },enabled=title.isNotBlank()) { Text(tr(R.string.save),fontSize=17.sp) }
+        Button({
+            vm.submitNew(form.applyTo(blank), form.schedule.spec(), form.schedule.completedDay, back)
+        }, enabled = !vm.savingTask && !p.locked && !form.title.isNullOrBlank()) { Text(tr(R.string.save)) }
     }
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        TaskFields(p, blank, form) { form = it }
+    }
+}
+
+// The full page and quick-add sheet can supply different defaults and save actions.
+@Composable internal fun TaskFields(p: Page, initial: Task, form: TaskDraft, showSchedule: Boolean = true,
+    update: (TaskDraft) -> Unit) {
+    val group = p.groups.first { it.id == form.category }
+    var categories by remember { mutableStateOf(false) }
+    var picking by rememberSaveable { mutableStateOf(false) }
+    var more by rememberSaveable { mutableStateOf(initial.detail.isNotBlank()) }
     CardBox {
-        Row(verticalAlignment=Alignment.CenterVertically) {
-            Badge(c.color,icon)
-            Spacer(Modifier.width(10.dp))
-            OutlinedTextField(title,{editedTitle=it},label={Text(tr(R.string.title))},singleLine=true,modifier=Modifier.weight(1f))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val iconLabel = tr(R.string.icon)
+            Box(Modifier.clip(rounded).semantics { contentDescription = iconLabel }
+                .clickable(onClickLabel = tr(R.string.pick)) { picking = !picking }) {
+                Badge(group.color, form.icon)
+            }
+            Spacer(Modifier.width(12.dp))
+            OutlinedTextField(form.title ?: initial.title, { update(form.copy(title = it)) },
+                Modifier.weight(1f), label = { Text(tr(R.string.title)) }, singleLine = true)
         }
-        OutlinedTextField(detail,{editedDetail=it},Modifier.fillMaxWidth(),label={Text(tr(R.string.details))},minLines=3)
-    }
-    CardBox {
+        if (picking) Picker(form.icon) { update(form.copy(icon = it)); picking = false }
         Box {
-            ActionChoice(tr(R.string.category),c.name) {categories=true}
-            DropdownMenu(categories,{categories=false}) {
-                p.groups.forEach { g ->
-                    DropdownMenuItem({Text(g.name)},{
-                        if(icon==c.icon) icon=g.icon
-                        group=g.id;categories=false
-                    },leadingIcon={Badge(g.color,g.icon,30)})
+            ActionChoice(tr(R.string.category), group.name) { categories = true }
+            DropdownMenu(categories, { categories = false }) {
+                p.groups.forEach { option ->
+                    DropdownMenuItem({ Text(option.name) }, {
+                        update(form.copy(category = option.id, icon = if (form.icon == group.icon) option.icon else form.icon))
+                        categories = false
+                    }, leadingIcon = { Badge(option.color, option.icon, 30) })
                 }
             }
         }
-        HorizontalDivider(color=Mist)
-        ActionChoice(tr(R.string.icon),if(picking) tr(R.string.collapse) else tr(R.string.pick)) {picking=!picking}
-        if(picking) Picker(icon) {icon=it}
     }
+    if (showSchedule) ScheduleFields(form.schedule, p.now, initial.id == 0L) { update(form.copy(schedule = it)) }
     CardBox {
-        Text(tr(R.string.midnight),fontWeight=FontWeight.Bold)
-        listOf(true,false).forEach { option ->
-            Row(Modifier.fillMaxWidth().clickable {daily=option}.heightIn(min=44.dp),verticalAlignment=Alignment.CenterVertically) {
-                RadioButton(option==daily,null)
-                Text(if(option) tr(R.string.reset) else tr(R.string.carry),Modifier.padding(start=12.dp))
-            }
+        Row(Modifier.fillMaxWidth().clickable { more = !more }.heightIn(min = 40.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Text(tr(R.string.details), Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+            Icon(if (more) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null)
         }
-        Text((if(daily) tr(R.string.reset_detail) else tr(R.string.carry_detail))+"\n"+tr(R.string.note_detail),
-            Modifier.fillMaxWidth().background(Mist,rounded).padding(12.dp),color=Muted,fontSize=14.sp)
+        if (more) OutlinedTextField(form.detail ?: initial.detail, { update(form.copy(detail = it)) },
+            Modifier.fillMaxWidth(), label = { Text(tr(R.string.details)) }, minLines = 3)
     }
-    if(id!=0L) OutlinedButton({archive(original)},Modifier.fillMaxWidth(),shape=rounded) { Text(tr(R.string.archive_task)) }
 }
+
 @Composable fun ActionChoice(label:String,value:String,click:()->Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick=click).heightIn(min=44.dp),verticalAlignment=Alignment.CenterVertically) {
         Text(label,fontWeight=FontWeight.Bold)

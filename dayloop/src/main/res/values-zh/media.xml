@@ -1,5 +1,4 @@
 <resources>
-    <string name="add_goal">＋ 新增阶段目标</string>
     <string name="attach_media">添加照片或视频</string>
     <string name="importing">正在保存附件…</string>
     <string name="video">播放视频</string>
