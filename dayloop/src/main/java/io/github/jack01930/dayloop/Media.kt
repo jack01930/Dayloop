@@ -73,10 +73,13 @@ class MediaModel : ViewModel() {
     }
 }
 
+internal fun mediaDirectory(context: android.content.Context, day: Long, task: Long) =
+    File(context.noBackupFilesDir, "media/$day/$task")
+
 @Composable fun AttachmentRow(e:Entry,locked:Boolean) {
     val context=LocalContext.current
     val model=LocalMedia.current
-    val dir=remember(e.day,e.task) { File(context.noBackupFilesDir,"media/${e.day}/${e.task}") }
+    val dir=remember(e.day,e.task) { mediaDirectory(context,e.day,e.task) }
     val files by produceState(emptyList<File>(),dir,model.revision) {
         value=withContext(Dispatchers.IO) {
             dir.listFiles().orEmpty().filter { it.extension in listOf("image","video") }.sortedBy { it.lastModified() }
